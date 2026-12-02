@@ -685,7 +685,11 @@ $("enter").onclick = async () => {
 function startGame(name, type){
   $("join").hidden = true; $("game").hidden = false;
   drawWorld(); buildGrid(); fit();
-  const sx = 330 + (Math.random()*30-15), sy = 505 + Math.random()*30;
+  // 들어오는 자리를 정원 여기저기로 나눠서 서로 겹치지 않게 해요
+  const SPAWNS = [[310,505],[230,505],[120,505],[60,545],[300,590],[150,570],[110,630],[220,560],[320,630],[45,630]];
+  const [bx, by] = SPAWNS[Math.floor(Math.random()*SPAWNS.length)];
+  let sx = bx + (Math.random()*16-8), sy = by + (Math.random()*10-5);
+  if (!pointFree(sx, sy)){ sx = bx; sy = by; }
   const look = lookOf(type);
   me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, x:sx, y:sy, dir:1, act:"idle", path:[], moving:false, room:"garden" };
   myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y);
