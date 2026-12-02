@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f6efe4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>우리 가족 집</title>
+<style>
+  :root{
+    --bg:#f6efe4; --ink:#3b3029; --muted:#8a7b6e; --accent:#e0795b; --accent2:#4f7fd6;
+    --card:#fffaf3; --line:#e6dccd;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  input{font:inherit;-webkit-user-select:text;user-select:text}
+
+  /* ---------- 입장 화면 ---------- */
+  #join{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  .card{width:100%;max-width:380px;background:var(--card);border-radius:24px;padding:24px 20px;
+    box-shadow:0 10px 30px rgba(80,50,20,.12)}
+  .card h1{margin:0 0 4px;font-size:24px;text-align:center}
+  .card p.sub{margin:0 0 18px;text-align:center;color:var(--muted);font-size:14px}
+  .field-label{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 8px}
+  #nick{width:100%;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:17px;outline:none}
+  #nick:focus{border-color:var(--accent)}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .choice{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:16px;
+    border:2px solid var(--line);background:#fff;transition:transform .1s}
+  .choice:active{transform:scale(.97)}
+  .choice.on{border-color:var(--accent);background:#fff1ea}
+  .choice .pv{height:70px;display:flex;align-items:flex-end}
+  .choice span{font-size:14px;font-weight:600}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .sw{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px transparent;transition:.15s}
+  .sw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 12px;border-radius:18px;border:2px solid var(--line);background:#fff;font-size:14px;font-weight:600}
+  .chip.on{border-color:var(--accent);background:#fff1ea;color:var(--accent)}
+  #enter{margin-top:20px;width:100%;padding:15px;border-radius:16px;background:var(--accent);color:#fff;font-size:18px;font-weight:700}
+  #enter:disabled{opacity:.5}
+  .notice{margin-top:14px;font-size:12.5px;line-height:1.5;color:#8a5a2b;background:#fff3d6;border-radius:12px;padding:10px 12px}
+  .err{color:#b3261e;background:#fde7e4}
+
+  /* ---------- 게임 화면 ---------- */
+  #game{position:fixed;inset:0;display:flex;flex-direction:column}
+  #top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 12px 8px}
+  #roomName{flex:1;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{position:relative;display:flex;align-items:center;gap:4px;height:38px;padding:0 12px;border-radius:19px;background:var(--card);
+    box-shadow:0 2px 6px rgba(80,50,20,.1);font-weight:700;font-size:15px}
+  #unread{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;
+    display:flex;align-items:center;justify-content:center}
+  #stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+  #world{position:absolute;left:0;top:0;width:400px;height:780px;transform-origin:0 0}
+  #actions{flex:none;display:flex;justify-content:space-around;gap:4px;padding:6px 6px calc(8px + var(--safe-b));background:var(--card);
+    box-shadow:0 -2px 10px rgba(80,50,20,.08)}
+  #actions button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;font-size:22px;line-height:1}
+  #actions button span{font-size:11.5px;font-weight:600;color:var(--muted)}
+  #actions button.on{background:#ffe9df}
+  #actions button.on span{color:var(--accent)}
+  #actions button.talk{background:#eaf1ff}
+  #actions button.talk span{color:var(--accent2)}
+  #actions button.talk.off{opacity:.35;filter:grayscale(1)}
+
+  /* 말하기 입력창 */
+  #talkSheet{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + var(--safe-b));background:var(--card);
+    box-shadow:0 -4px 16px rgba(80,50,20,.15);z-index:50}
+  #talkSheet form{display:flex;gap:8px;align-items:center}
+  #talkInput{flex:1;min-width:0;padding:12px 14px;border-radius:22px;border:2px solid var(--line);background:#fff;font-size:16px;outline:none}
+  #talkInput:focus{border-color:var(--accent2)}
+  #talkSend{padding:12px 16px;border-radius:22px;background:var(--accent2);color:#fff;font-weight:700}
+  #talkClose{width:40px;height:40px;border-radius:20px;font-size:18px;color:var(--muted)}
+
+  /* 패널 (대화창 / 가족 목록) */
+  .panel{position:fixed;left:10px;right:10px;top:calc(56px + var(--safe-t));max-height:62%;display:flex;flex-direction:column;background:var(--card);
+    border-radius:20px;box-shadow:0 10px 30px rgba(80,50,20,.22);z-index:40;overflow:hidden}
+  .panel header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+  .panel header button{font-size:18px;width:32px;height:32px;color:var(--muted)}
+  .panel .list{overflow-y:auto;padding:8px 12px 12px;-webkit-overflow-scrolling:touch}
+  .panel .empty{color:var(--muted);text-align:center;padding:20px 0;font-size:14px}
+  .msg{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
+  .msg .who{flex:none;font-size:20px;line-height:1.2}
+  .msg .body{flex:1;min-width:0}
+  .msg .meta{font-size:12px;color:var(--muted)}
+  .msg .meta b{color:var(--ink);margin-right:6px}
+  .msg .text{display:inline-block;margin-top:2px;background:#fff;border-radius:4px 14px 14px 14px;padding:7px 11px;font-size:15px;line-height:1.4;
+    word-break:break-word;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+  .msg.mine .text{background:#eaf1ff}
+  .person{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:15px}
+  .person .who{font-size:24px}
+  .person .where{margin-left:auto;color:var(--muted);font-size:13px}
+
+  #toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:rgba(40,30,25,.88);color:#fff;
+    padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- 집 지도 ---------- */
+  .floor{position:absolute}
+  .f-wood{background:repeating-linear-gradient(90deg,#e9cba0 0 19px,#dfbd8f 19px 20px)}
+  .f-wood2{background:repeating-linear-gradient(90deg,#d9b58a 0 15px,#cfa97c 15px 16px)}
+  .f-wood3{background:repeating-linear-gradient(0deg,#efd9b8 0 13px,#e5cca7 13px 14px)}
+  .f-pastel{background:#fde9ef radial-gradient(circle,#f9d3df 2px,transparent 2.5px) 0 0/18px 18px}
+  .f-tile{background:conic-gradient(#e3f1f6 25%,#cfe5ee 0 50%,#e3f1f6 0 75%,#cfe5ee 0) 0 0/20px 20px}
+  .f-stone{background:#e4ddd1 radial-gradient(circle,#d6cdbd 3px,transparent 3.5px) 0 0/16px 16px}
+  .f-grass{background:#a9d98b radial-gradient(circle at 30% 40%,#97cd77 2px,transparent 2.5px) 0 0/14px 14px}
+  .wall{position:absolute;background:#7d6352;border-radius:3px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+  .door{position:absolute;background:#c79a6b;border-radius:2px;opacity:.55}
+  .rlabel{position:absolute;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.75);font-size:11px;font-weight:700;color:#6b5646;pointer-events:none}
+  .fx{position:absolute;pointer-events:none}
+  .emoji{position:absolute;pointer-events:none;line-height:1;transform:translate(-50%,-50%)}
+  .tapmark{position:absolute;width:22px;height:12px;margin:-6px 0 0 -11px;border:2px solid rgba(224,121,91,.9);border-radius:50%;
+    pointer-events:none;animation:tap .6s ease-out forwards;z-index:5}
+  @keyframes tap{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+
+  /* ---------- 아바타 ---------- */
+  .av{position:absolute;width:0;height:0;pointer-events:none}
+  .av .shadow{position:absolute;left:calc(var(--w) * -0.32);top:-4px;width:calc(var(--w) * .64);height:8px;border-radius:50%;background:rgba(60,40,20,.18)}
+  .av .sprite{position:absolute;left:calc(var(--w) / -2);bottom:0;width:var(--w);height:var(--h);transition:transform .2s}
+  .av .sprite svg{width:100%;height:100%;display:block;overflow:visible;transition:transform .15s}
+  .av.face-left .sprite svg{transform:scaleX(-1)}
+  .av .tag{position:absolute;top:5px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;
+    padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.85);color:#5a4a3e}
+  .av.me .tag{background:var(--accent);color:#fff}
+  .av .bubble{position:absolute;left:0;bottom:calc(var(--h) + 10px);transform:translateX(-50%) scale(.8);transform-origin:50% 100%;
+    width:max-content;max-width:150px;background:#fff;color:#333;font-size:11.5px;line-height:1.35;padding:5px 9px;border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:0;transition:.2s;word-break:break-word;white-space:pre-wrap}
+  .av .bubble::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
+  .av .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+  .av .zz{position:absolute;left:4px;bottom:calc(var(--h) * .35);font-size:12px;opacity:0}
+  .av.act-lie .zz{animation:zz 2s infinite}
+  @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+
+  .leg,.arm{transform-box:fill-box;transform-origin:50% 8%}
+  .legs-sit{display:none}
+  .av.walking .sprite{animation:bob .3s infinite alternate ease-in-out}
+  .av.walking .leg.l{animation:swing .3s infinite alternate ease-in-out}
+  .av.walking .leg.r{animation:swing .3s infinite alternate-reverse ease-in-out}
+  .av.walking .arm.l{animation:swing .3s infinite alternate-reverse ease-in-out}
+  .av.walking .arm.r{animation:swing .3s infinite alternate ease-in-out}
+  @keyframes swing{from{transform:rotate(20deg)}to{transform:rotate(-20deg)}}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+  .av.act-sit .legs-stand{display:none}
+  .av.act-sit .legs-sit{display:inline}
+  .av.act-sit .sprite{transform:translateY(8%)}
+  .av.act-lie .sprite{transform:rotate(-90deg);transform-origin:50% 88%}
+  .av.act-lie .shadow{width:calc(var(--h) * .9);left:calc(var(--h) * -.55)}
+  .av.act-wave .arm.r{animation:wave .35s infinite alternate ease-in-out}
+  @keyframes wave{from{transform:rotate(-150deg)}to{transform:rotate(-115deg)}}
+</style>
+</head>
+<body>
+
+<!-- ===================== 입장 화면 ===================== -->
+<div id="join">
+  <div class="card">
+    <h1>🏡 우리 가족 집</h1>
+    <p class="sub">이름과 캐릭터를 고르고 들어오세요</p>
+    <div class="field-label">닉네임</div>
+    <input id="nick" maxlength="8" placeholder="예) 아빠, 엄마, 준이" autocomplete="off">
+    <div class="field-label">캐릭터</div>
+    <div class="choices" id="choices"></div>
+    <div class="field-label">옷 색깔</div>
+    <div class="swatches" id="swatches"></div>
+    <div class="field-label">꾸미기</div>
+    <div class="chips" id="accs"></div>
+    <button id="enter" disabled>입장하기</button>
+    <div id="joinNotice" class="notice" hidden></div>
+  </div>
+</div>
+
+<!-- ===================== 게임 화면 ===================== -->
+<div id="game" hidden>
+  <header id="top">
+    <div id="roomName">📍 앞마당 정원</div>
+    <button class="pill" id="btnPeople" aria-label="접속한 가족">👨‍👩‍👦 <span id="peopleCount">1</span></button>
+    <button class="pill" id="btnLog" aria-label="대화창">💬 대화<span id="unread" hidden>0</span></button>
+    <button class="pill" id="btnExit" aria-label="캐릭터 바꾸기">🚪</button>
+  </header>
+  <main id="stage"><div id="world"></div></main>
+  <nav id="actions">
+    <button data-act="idle" class="on">🧍<span>서기</span></button>
+    <button data-act="sit">🪑<span>앉기</span></button>
+    <button data-act="lie">🛌<span>눕기</span></button>
+    <button data-act="wave">👋<span>인사</span></button>
+    <button id="btnTalk" class="talk">💬<span>말하기</span></button>
+  </nav>
+
+  <div id="talkSheet" hidden>
+    <form id="talkForm">
+      <button type="button" id="talkClose" aria-label="닫기">✕</button>
+      <input id="talkInput" maxlength="100" placeholder="가족에게 할 말을 써 주세요" autocomplete="off" enterkeyhint="send">
+      <button type="submit" id="talkSend">보내기</button>
+    </form>
+  </div>
+
+  <aside class="panel" id="logPanel" hidden>
+    <header><span>💬 가족 대화</span><button data-close="logPanel" aria-label="닫기">✕</button></header>
+    <div class="list" id="logList"><div class="empty">아직 대화가 없어요</div></div>
+  </aside>
+  <aside class="panel" id="peoplePanel" hidden>
+    <header><span>👨‍👩‍👦 지금 집에 있는 가족</span><button data-close="peoplePanel" aria-label="닫기">✕</button></header>
+    <div class="list" id="peopleList"></div>
+  </aside>
+  <div id="toast"></div>
+</div>
+
+<script type="module">
+/* =====================================================================
+   ① 설정: Firebase 프로젝트를 만든 뒤 아래 null 을 설정값으로 바꿔 주세요.
+      (설정 방법은 함께 드린 '설정가이드.md' 를 보세요)
+      null 그대로 두면 '데모 모드'로 열려서, 같은 기기의 다른 탭끼리만 보여요.
+
+   예시)
+   const FIREBASE_CONFIG = {
+     apiKey: "AIza....",
+     authDomain: "our-home-1234.firebaseapp.com",
+     databaseURL: "https://our-home-1234-default-rtdb.asia-southeast1.firebasedatabase.app",
+     projectId: "our-home-1234",
+     appId: "1:1234567890:web:abcdef"
+   };
+   ===================================================================== */
+const FIREBASE_CONFIG = null;
+
+/* ② 집 이름(영문/숫자). 바꾸면 완전히 새로운 집이 돼요. */
+const HOME_ID = "our-home";
+
+/* ===================================================================== */
+
+const W = 400, H = 780;
+
+/* ---------- 아바타 ---------- */
+const AVATARS = {
+  dad:  { label:"아빠 (성인 남자)",  short:"성인 남자",  emoji:"👨", scale:1.00, speed:120 },
+  mom:  { label:"엄마 (성인 여자)",  short:"성인 여자",  emoji:"👩", scale:0.95, speed:120 },
+  boy:  { label:"남자 어린이",       short:"남자 어린이", emoji:"👦", scale:0.76, speed:112 },
+  baby: { label:"남자 아기",         short:"남자 아기",  emoji:"👶", scale:0.60, speed:85  },
+};
+const BASE_W = 36, BASE_H = 54;
+const COLORS = ["#4f7fd6","#ec7a96","#f5b83d","#3e9a6a","#8e6bd1","#e0614b","#4bb6c9","#5b5f73"];
+const DEFAULT_COLOR = { dad:"#4f7fd6", mom:"#ec7a96", boy:"#f5b83d", baby:"#4bb6c9" };
+const ACCS = { none:"없음", glasses:"👓 안경", cap:"🧢 모자", ribbon:"🎀 리본", crown:"👑 왕관", flower:"🌼 꽃" };
+// 다른 사람이 보낸 값은 그대로 쓰지 않고 확인해서 사용
+const safeColor = (c, type) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : DEFAULT_COLOR[type] || "#4f7fd6";
+const safeAcc = a => (typeof a === "string" && Object.prototype.hasOwnProperty.call(ACCS, a)) ? a : "none";
+
+function avatarSVG(type, opt = {}){
+  const color = safeColor(opt.color, type), acc = safeAcc(opt.acc);
+  const C = {
+    dad:  {skin:"#f6cfa8", hair:"#3b2a20", top:color, leg:"#34405e", shoe:"#2a2a2a"},
+    mom:  {skin:"#f8d5b5", hair:"#5a3726", top:color, leg:"#f8d5b5", shoe:"#8a4a3a"},
+    boy:  {skin:"#f7d0a6", hair:"#4a3020", top:color, leg:"#f7d0a6", shoe:"#34405e", shorts:"#34405e"},
+    baby: {skin:"#fbd9bc", hair:"#c08a5a", top:color, leg:color, shoe:color},
+  }[type];
+  const baby = type === "baby";
+  const hy = baby ? 17 : 14, hr = baby ? 12.5 : 10;      // 머리 위치/크기
+  const legY = baby ? 44 : 40, legH = baby ? 9 : 14;
+
+  const hairBack = type === "mom"
+    ? `<path d="M8 15 Q8 3 20 3 Q32 3 32 15 L33.5 36 Q20 40 6.5 36 Z" fill="${C.hair}"/>` : "";
+
+  let body;
+  if (type === "mom")      body = `<path d="M14 23 H26 L31 44 H9 Z" fill="${C.top}"/><path d="M14 23 H26 L27 27 H13 Z" fill="#fff" opacity=".35"/>`;
+  else if (type === "boy") body = `<rect x="12" y="34" width="16" height="9" rx="3" fill="${C.shorts}"/><rect x="11.5" y="23" width="17" height="15" rx="6" fill="${C.top}"/><rect x="18" y="27" width="4" height="4" rx="1" fill="#fff" opacity=".7"/>`;
+  else if (type === "baby")body = `<ellipse cx="20" cy="37" rx="10.5" ry="9.5" fill="${C.top}"/><circle cx="20" cy="35" r="2.2" fill="#fff" opacity=".7"/>`;
+  else                     body = `<rect x="11" y="23" width="18" height="20" rx="6" fill="${C.top}"/><path d="M17 23 L20 28 L23 23" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/>`;
+
+  const legStart = type === "mom" ? 42 : legY;
+  const legsStand = `
+    <g class="legs-stand">
+      <g class="leg l"><rect x="14" y="${legStart}" width="5.5" height="${legH}" rx="2.6" fill="${C.leg}"/><rect x="13" y="${legStart+legH-3}" width="7" height="4" rx="2" fill="${C.shoe}"/></g>
+      <g class="leg r"><rect x="20.5" y="${legStart}" width="5.5" height="${legH}" rx="2.6" fill="${C.leg}"/><rect x="20" y="${legStart+legH-3}" width="7" height="4" rx="2" fill="${C.shoe}"/></g>
+    </g>`;
+  const legsSit = `
+    <g class="legs-sit">
+      <rect x="13" y="${legY-1}" width="17" height="6" rx="3" fill="${C.leg}"/>
+      <rect x="25.5" y="${legY}" width="5.5" height="${Math.max(7, legH-4)}" rx="2.6" fill="${C.leg}"/>
+      <rect x="25" y="${legY+Math.max(7, legH-4)-3}" width="8" height="4" rx="2" fill="${C.shoe}"/>
+    </g>`;
+
+  const armY = baby ? 31 : 25, armH = baby ? 9 : 14;
+  const sleeve = C.top;
+  const arms = `
+    <g class="arm l"><rect x="${baby?8:7.5}" y="${armY}" width="4.6" height="${armH}" rx="2.3" fill="${sleeve}"/><circle cx="${baby?10.3:9.8}" cy="${armY+armH}" r="2.4" fill="${C.skin}"/></g>
+    <g class="arm r"><rect x="${baby?27.4:27.9}" y="${armY}" width="4.6" height="${armH}" rx="2.3" fill="${sleeve}"/><circle cx="${baby?29.7:30.2}" cy="${armY+armH}" r="2.4" fill="${C.skin}"/></g>`;
+
+  let hairFront = "";
+  if (type === "dad")  hairFront = `<path d="M10 ${hy-1} Q10 ${hy-11} 20 ${hy-11} Q30 ${hy-11} 30 ${hy-1} Q27 ${hy-6} 20 ${hy-6} Q13 ${hy-6} 10 ${hy-1} Z" fill="${C.hair}"/>`;
+  if (type === "mom")  hairFront = `<path d="M10 ${hy} Q11 ${hy-10} 20 ${hy-10} Q29 ${hy-10} 30 ${hy} Q25 ${hy-7} 17 ${hy-4} Q12 ${hy-3} 10 ${hy} Z" fill="${C.hair}"/>${acc==="none" ? `<circle cx="29" cy="${hy-6}" r="2.2" fill="#ffd34d"/>` : ""}`;
+  if (type === "boy")  hairFront = `<path d="M10 ${hy-1} L11 ${hy-8} L14 ${hy-6} L16 ${hy-11} L19 ${hy-7} L22 ${hy-12} L24 ${hy-7} L28 ${hy-10} L29 ${hy-5} L30 ${hy-1} Q25 ${hy-6} 20 ${hy-6} Q15 ${hy-6} 10 ${hy-1} Z" fill="${C.hair}"/>`;
+  if (type === "baby") hairFront = `<path d="M18.5 ${hy-12} q3 -3 5 0 q-2.5 -0.5 -2.6 2.2" fill="none" stroke="${C.hair}" stroke-width="1.8" stroke-linecap="round"/>`;
+
+  const ey = hy + (baby ? 1.5 : 1);
+  const face = `
+    <circle cx="${baby?15.8:16.3}" cy="${ey}" r="${baby?1.5:1.3}" fill="#3a2a22"/>
+    <circle cx="${baby?24.2:23.7}" cy="${ey}" r="${baby?1.5:1.3}" fill="#3a2a22"/>
+    <circle cx="${baby?13.5:14}" cy="${ey+3}" r="1.9" fill="#ff8f8f" opacity=".45"/>
+    <circle cx="${baby?26.5:26}" cy="${ey+3}" r="1.9" fill="#ff8f8f" opacity=".45"/>
+    <path d="M17.6 ${ey+3.6} Q20 ${ey+5.8} 22.4 ${ey+3.6}" fill="none" stroke="#a0522d" stroke-width="1.2" stroke-linecap="round"/>`;
+
+  const top = hy - hr;
+  const exL = baby ? 15.8 : 16.3, exR = baby ? 24.2 : 23.7;
+  const ACC = {
+    none: "",
+    glasses: `<g fill="none" stroke="#2b2b2b" stroke-width="1.1"><circle cx="${exL}" cy="${ey}" r="2.9" fill="#fff" fill-opacity=".25"/><circle cx="${exR}" cy="${ey}" r="2.9" fill="#fff" fill-opacity=".25"/><path d="M${exL+2.9} ${ey} H${exR-2.9}"/></g>`,
+    cap: `<path d="M${20-hr} ${top+hr*0.55} Q${20-hr} ${top-1.5} 20 ${top-1.5} Q${20+hr} ${top-1.5} ${20+hr} ${top+hr*0.55} Z" fill="#e0614b"/><path d="M${20+hr*0.3} ${top+hr*0.5} H${20+hr+6} Q${20+hr+6} ${top+hr*0.5+2.5} ${20+hr+2} ${top+hr*0.5+2.5} H${20+hr*0.3} Z" fill="#b8432f"/><circle cx="20" cy="${top-1}" r="1.3" fill="#fff"/>`,
+    ribbon: `<g transform="translate(${20+hr*0.62} ${top+2.5})"><path d="M0 0 L-5 -4 L-5 4 Z M0 0 L5 -4 L5 4 Z" fill="#ff5fa2"/><circle r="1.8" fill="#e0417f"/></g>`,
+    crown: `<path d="M${20-6.5} ${top+1.5} L${20-6.5} ${top-5} L${20-3.2} ${top-1.8} L20 ${top-6.5} L${20+3.2} ${top-1.8} L${20+6.5} ${top-5} L${20+6.5} ${top+1.5} Z" fill="#ffc83d" stroke="#d99a00" stroke-width=".8"/><circle cx="20" cy="${top-1}" r="1.1" fill="#e0417f"/>`,
+    flower: `<g transform="translate(${20-hr*0.62} ${top+2.5})"><circle cx="0" cy="-2.6" r="2.1" fill="#fff"/><circle cx="2.5" cy="-.8" r="2.1" fill="#fff"/><circle cx="1.5" cy="2.1" r="2.1" fill="#fff"/><circle cx="-1.5" cy="2.1" r="2.1" fill="#fff"/><circle cx="-2.5" cy="-.8" r="2.1" fill="#fff"/><circle r="1.6" fill="#ffc83d"/></g>`,
+  }[acc];
+
+  return `<svg viewBox="0 0 40 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    ${hairBack}${legsStand}${legsSit}${body}${arms}
+    <circle cx="20" cy="${hy}" r="${hr}" fill="${C.skin}"/>
+    ${hairFront}${face}${ACC}
+  </svg>`;
+}
+
+/* ---------- 집 구조 ---------- */
+const ROOMS = [
+  {id:"master", name:"안방",       x:10,  y:10,  w:160, h:210, floor:"f-wood2", lx:16,  ly:196},
+  {id:"closet", name:"옷방",       x:170, y:10,  w:70,  h:210, floor:"f-wood3", lx:182, ly:196},
+  {id:"baby",   name:"애기방",     x:240, y:10,  w:150, h:210, floor:"f-pastel",lx:330, ly:196},
+  {id:"living", name:"거실",       x:10,  y:220, w:290, h:260, floor:"f-wood",  lx:16,  ly:456},
+  {id:"bath",   name:"화장실",     x:300, y:220, w:90,  h:120, floor:"f-tile",  lx:306, ly:226},
+  {id:"hall",   name:"현관",       x:300, y:340, w:90,  h:140, floor:"f-stone", lx:350, ly:346},
+  {id:"garden", name:"앞마당 정원", x:0,   y:480, w:400, h:300, floor:"f-grass", lx:8,   ly:488},
+];
+const WALLS = [
+  [7,7,386,6], [7,7,6,476], [387,7,6,476],                 // 바깥 위/왼쪽/오른쪽
+  [7,477,316,6], [367,477,26,6],                            // 바깥 아래 (현관문 323~367)
+  [7,217,98,6], [145,217,100,6], [285,217,108,6],           // 침실 줄 아래 벽 (문 2개)
+  [167,7,6,71], [167,112,6,111],                            // 안방-옷방 (문)
+  [237,7,6,216],                                            // 옷방-애기방
+  [297,217,6,41], [297,292,6,51],                           // 거실-화장실 (문)
+  [297,337,96,6],                                           // 화장실-현관
+];
+const DOORS = [[105,218,40,4],[245,218,40,4],[168,78,4,34],[298,258,4,34],[323,478,44,4]];
+const OBSTACLES = [ [40,664,100,52], [22,520,16,14], [362,700,16,14], [180,744,16,14] ]; // 연못, 나무 기둥
+const SPOTS = [
+  {x:55, y:120, k:"both", n:"침대"}, {x:100,y:120,k:"both", n:"침대"},
+  {x:337,y:76,  k:"both", n:"아기 침대"}, {x:270,y:182,k:"sit", n:"흔들의자"},
+  {x:205,y:170, k:"sit",  n:"옷방 의자"},
+  {x:52, y:282, k:"both", n:"소파"}, {x:96,y:282,k:"both",n:"소파"}, {x:140,y:282,k:"both",n:"소파"},
+  {x:206,y:360, k:"sit",  n:"식탁 의자"}, {x:268,y:360,k:"sit",n:"식탁 의자"},
+  {x:352,y:258, k:"both", n:"욕조"}, {x:366,y:330,k:"sit", n:"변기"},
+  {x:214,y:614, k:"sit",  n:"벤치"}, {x:252,y:614,k:"sit",n:"벤치"},
+  {x:330,y:640, k:"sit",  n:"그네"},
+  {x:250,y:722, k:"both", n:"돗자리"}, {x:290,y:722,k:"both",n:"돗자리"},
+];
+
+function roomAt(x, y){
+  for (const r of ROOMS) if (x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h) return r;
+  return ROOMS[ROOMS.length-1];
+}
+
+/* ---------- 지도 그리기 ---------- */
+const world = document.getElementById("world");
+function el(tag, cls, style, html){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (style) Object.assign(e.style, style);
+  if (html != null) e.innerHTML = html;
+  world.appendChild(e);
+  return e;
+}
+const px = v => v + "px";
+function box(x,y,w,h,style,cls="fx"){ return el("div", cls, {left:px(x),top:px(y),width:px(w),height:px(h),...style}); }
+function emo(x,y,ch,size=18,extra={}){ return el("div","emoji",{left:px(x),top:px(y),fontSize:px(size),...extra}, ch); }
+
+function drawWorld(){
+  for (const r of ROOMS) box(r.x, r.y, r.w, r.h, {}, "floor " + r.floor);
+
+  // --- 정원 ---
+  box(0,480,400,4,{background:"#8cc56f"});
+  box(338,483,20,290,{background:"repeating-linear-gradient(0deg,#d9cbb3 0 14px,transparent 14px 20px)",borderRadius:"4px"}); // 돌길
+  box(40,664,100,52,{background:"radial-gradient(ellipse at 40% 40%,#9fd8f0,#5fb3d9)",borderRadius:"50%",boxShadow:"inset 0 0 0 4px #c9b89a"});
+  emo(70,686,"🐟",14); emo(112,676,"🪷",14);
+  emo(30,510,"🌳",48); emo(370,690,"🌳",44); emo(188,736,"🌲",40);
+  for (const [x,y] of [[150,520],[170,528],[190,520],[60,600],[80,612],[100,600],[280,520],[300,530]]) emo(x,y,["🌷","🌼","🌸"][(x+y)%3],16);
+  box(196,594,74,12,{background:"#a8774f",borderRadius:"4px",boxShadow:"0 3px 0 #7c5536"}); // 벤치
+  box(306,606,48,6,{background:"#7c5536",borderRadius:"3px"}); box(310,606,3,40,{background:"#7c5536"}); box(347,606,3,40,{background:"#7c5536"});
+  box(318,630,22,6,{background:"#e0795b",borderRadius:"3px"}); // 그네
+  box(226,700,90,40,{background:"repeating-linear-gradient(90deg,#f6b6b6 0 10px,#fff 10px 20px)",borderRadius:"6px",opacity:".9"}); // 돗자리
+  emo(345,760,"📮",18);
+
+  // --- 안방 ---
+  box(26,32,108,110,{background:"#fff",borderRadius:"10px",boxShadow:"0 0 0 4px #b98b63"});
+  box(26,78,108,64,{background:"#9ec3e6",borderRadius:"0 0 10px 10px"});
+  box(36,40,38,22,{background:"#f3eee6",borderRadius:"8px"}); box(86,40,38,22,{background:"#f3eee6",borderRadius:"8px"});
+  box(142,34,22,22,{background:"#b98b63",borderRadius:"4px"}); emo(153,40,"🪔",14);
+  emo(150,170,"🪴",22); box(20,160,60,40,{background:"#e9d3c6",borderRadius:"50%",opacity:".8"});
+
+  // --- 옷방 ---
+  box(174,14,62,16,{background:"#a07650",borderRadius:"3px"});
+  emo(186,40,"👔",18); emo(205,40,"👗",18); emo(224,40,"🧥",18);
+  emo(188,74,"👕",15); emo(222,74,"👖",15);
+  box(214,96,20,46,{background:"linear-gradient(135deg,#e8f4fb,#b9d9ea)",borderRadius:"10px",boxShadow:"0 0 0 3px #a07650"}); // 거울
+  box(195,160,20,14,{background:"#d58f6a",borderRadius:"50%"}); // 의자
+  emo(186,128,"👟",14);
+
+  // --- 애기방 ---
+  box(300,26,76,54,{background:"#fff",borderRadius:"8px",boxShadow:"0 0 0 3px #f2a7be",
+    backgroundImage:"repeating-linear-gradient(90deg,transparent 0 8px,#f2a7be 8px 10px)"});
+  box(306,34,64,40,{background:"#fff4c7",borderRadius:"6px"});
+  box(282,110,90,60,{background:"#cfeaf7",borderRadius:"50%"}); // 러그
+  emo(300,130,"🧸",22); emo(340,150,"🧩",16); emo(355,120,"🚂",16); emo(258,40,"🍼",16);
+  box(258,168,26,18,{background:"#d9a77a",borderRadius:"8px 8px 3px 3px"}); // 흔들의자
+  emo(375,190,"🎈",18);
+
+  // --- 거실 ---
+  box(28,236,140,26,{background:"#8f9ec8",borderRadius:"10px 10px 4px 4px"});
+  box(28,256,140,18,{background:"#a9b6dc",borderRadius:"4px"});
+  box(22,240,10,34,{background:"#7d8bb6",borderRadius:"5px"}); box(164,240,10,34,{background:"#7d8bb6",borderRadius:"5px"});
+  box(40,310,112,64,{background:"#f1c8b0",borderRadius:"14px",opacity:".85"}); // 러그
+  box(58,320,76,40,{background:"#b88a5e",borderRadius:"8px"}); emo(96,340,"☕",14); emo(118,334,"🍊",13);
+  box(52,452,96,12,{background:"#333",borderRadius:"3px"}); box(56,446,88,6,{background:"#555",borderRadius:"2px"});
+  box(200,300,76,46,{background:"#c79a6b",borderRadius:"8px",boxShadow:"0 3px 0 #a07650"}); emo(238,322,"🍲",18); // 식탁
+  box(198,350,16,12,{background:"#a07650",borderRadius:"4px"}); box(260,350,16,12,{background:"#a07650",borderRadius:"4px"});
+  emo(278,244,"🪴",24);
+  box(10,388,4,60,{background:"#bfe3f2"}); // 창문
+  emo(200,452,"📚",18);
+
+  // --- 화장실 ---
+  box(320,226,64,32,{background:"#fff",borderRadius:"14px",boxShadow:"0 0 0 3px #b8d4e0"}); box(326,232,52,20,{background:"#bfe6f7",borderRadius:"10px"});
+  emo(360,236,"🫧",12);
+  box(356,300,22,26,{background:"#fff",borderRadius:"10px 10px 12px 12px",boxShadow:"0 0 0 2px #b8d4e0"}); // 변기
+  box(306,302,26,18,{background:"#fff",borderRadius:"6px",boxShadow:"0 0 0 2px #b8d4e0"}); emo(319,311,"🚰",11); // 세면대
+  emo(312,282,"🧴",12);
+
+  // --- 현관 ---
+  box(328,452,36,18,{background:"#c98f68",borderRadius:"4px"}); // 매트
+  box(372,360,14,64,{background:"#a07650",borderRadius:"3px"}); emo(379,376,"👞",11); emo(379,396,"👟",11); emo(379,414,"🥾",11);
+  emo(318,360,"☂️",16);
+
+  for (const w of WALLS) box(w[0],w[1],w[2],w[3],{},"wall");
+  for (const d of DOORS) box(d[0],d[1],d[2],d[3],{},"door");
+  for (const r of ROOMS) el("div","rlabel",{left:px(r.lx),top:px(r.ly)}, r.name);
+}
+
+/* ---------- 길찾기 ---------- */
+const CELL = 10, GW = W/CELL, GH = H/CELL;
+const blocked = new Uint8Array(GW*GH);
+function blockRect(x,y,w,h,pad){
+  for (let j=0;j<GH;j++) for (let i=0;i<GW;i++){
+    const cx=(i+.5)*CELL, cy=(j+.5)*CELL;
+    if (cx>=x-pad && cx<=x+w+pad && cy>=y-pad && cy<=y+h+pad) blocked[j*GW+i]=1;
+  }
+}
+function buildGrid(){
+  for (const w of WALLS) blockRect(w[0],w[1],w[2],w[3],5);
+  for (const o of OBSTACLES) blockRect(o[0],o[1],o[2],o[3],3);
+  blockRect(-20,480,28,300,0); blockRect(392,480,30,300,0); blockRect(0,768,400,30,0);
+}
+const isFree = (i,j) => i>=0 && j>=0 && i<GW && j<GH && !blocked[j*GW+i];
+function nearestFree(i,j){
+  if (isFree(i,j)) return [i,j];
+  for (let r=1;r<20;r++) for (let dj=-r;dj<=r;dj++) for (let di=-r;di<=r;di++){
+    if (Math.max(Math.abs(di),Math.abs(dj))!==r) continue;
+    if (isFree(i+di,j+dj)) return [i+di,j+dj];
+  }
+  return null;
+}
+function pointFree(x,y){ return isFree(Math.floor(x/CELL), Math.floor(y/CELL)); }
+function los(a,b){
+  const d = Math.hypot(b[0]-a[0], b[1]-a[1]), n = Math.ceil(d/3);
+  for (let k=1;k<=n;k++){ const t=k/n; if (!pointFree(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t)) return false; }
+  return true;
+}
+function findPath(sx,sy,tx,ty){
+  const s = nearestFree(Math.floor(sx/CELL), Math.floor(sy/CELL));
+  const g = nearestFree(Math.floor(tx/CELL), Math.floor(ty/CELL));
+  if (!s || !g) return [];
+  const N=GW*GH, start=s[1]*GW+s[0], goal=g[1]*GW+g[0];
+  const gs=new Float32Array(N).fill(Infinity), from=new Int32Array(N).fill(-1), closed=new Uint8Array(N);
+  const heap=[]; const push=(f,n)=>{heap.push([f,n]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+  const h=n=>{const dx=Math.abs(n%GW-g[0]),dy=Math.abs(((n/GW)|0)-g[1]);return Math.max(dx,dy)+0.414*Math.min(dx,dy);};
+  gs[start]=0; push(h(start),start);
+  while(heap.length){
+    const [,n]=pop(); if(closed[n]) continue; closed[n]=1; if(n===goal) break;
+    const ci=n%GW, cj=(n/GW)|0;
+    for (let dj=-1;dj<=1;dj++) for (let di=-1;di<=1;di++){
+      if(!di&&!dj) continue; const ni=ci+di,nj=cj+dj; if(!isFree(ni,nj)) continue;
+      if(di&&dj&&(!isFree(ci+di,cj)||!isFree(ci,cj+dj))) continue;
+      const m=nj*GW+ni, c=gs[n]+(di&&dj?1.414:1);
+      if(c<gs[m]){gs[m]=c;from[m]=n;push(c+h(m),m);}
+    }
+  }
+  if (from[goal]===-1 && goal!==start) return [];
+  const cells=[]; for(let n=goal;n!==-1;n=from[n]) cells.push([(n%GW+.5)*CELL, (((n/GW)|0)+.5)*CELL]);
+  cells.reverse();
+  const end = pointFree(tx,ty) ? [tx,ty] : cells[cells.length-1];
+  const pts = [[sx,sy], ...cells.slice(1,-1), end];
+  // 직선으로 갈 수 있는 구간은 합치기
+  const out=[]; let i=0;
+  while(i<pts.length-1){ let j=pts.length-1; while(j>i+1 && !los(pts[i],pts[j])) j--; out.push(pts[j]); i=j; }
+  return out;
+}
+
+/* ---------- 아바타 화면 객체 ---------- */
+const avLayer = world; // 같은 레이어에 y순서(zIndex)로 정렬
+class Avatar{
+  constructor(type, name, isMe, opt){
+    const s = AVATARS[type].scale;
+    this.type = type;
+    this.root = document.createElement("div");
+    this.root.className = "av" + (isMe ? " me" : "");
+    this.root.style.setProperty("--w", px(BASE_W*s));
+    this.root.style.setProperty("--h", px(BASE_H*s));
+    this.root.innerHTML = `<div class="shadow"></div><div class="sprite">${avatarSVG(type, opt)}</div><div class="zz">💤</div><div class="tag"></div><div class="bubble"></div>`;
+    this.tag = this.root.querySelector(".tag");
+    this.bubble = this.root.querySelector(".bubble");
+    this.tag.textContent = name;
+    avLayer.appendChild(this.root);
+    this.state = {};
+  }
+  setName(n){ this.tag.textContent = n; }
+  setLook(type, opt){
+    const key = type + safeColor(opt.color, type) + safeAcc(opt.acc);
+    if (this._look === key) return; this._look = key;
+    this.root.querySelector(".sprite").innerHTML = avatarSVG(type, opt);
+  }
+  setPos(x,y){ this.root.style.left=px(x); this.root.style.top=px(y); this.root.style.zIndex = 100 + Math.round(y); }
+  setState(walking, act, dir){
+    if (this.state.walking===walking && this.state.act===act && this.state.dir===dir) return;
+    this.state = {walking, act, dir};
+    const c = this.root.classList;
+    c.toggle("walking", walking);
+    c.toggle("face-left", dir < 0);
+    for (const a of ["sit","lie","wave"]) c.toggle("act-"+a, !walking && act===a);
+  }
+  say(text){
+    this.bubble.textContent = text;
+    this.bubble.classList.add("show");
+    clearTimeout(this._bt);
+    this._bt = setTimeout(()=>this.bubble.classList.remove("show"), 7000);
+  }
+  remove(){ this.root.remove(); }
+}
+
+/* ---------- 네트워크: Firebase ---------- */
+async function makeFirebaseNet(){
+  const v = "10.12.2", base = `https://www.gstatic.com/firebasejs/${v}/`;
+  const [{initializeApp}, {getAuth, signInAnonymously}, F] = await Promise.all([
+    import(base+"firebase-app.js"), import(base+"firebase-auth.js"), import(base+"firebase-database.js")]);
+  if (!FIREBASE_CONFIG.databaseURL) throw new Error("databaseURL 이 설정에 없어요. 실시간 데이터베이스 주소를 넣어 주세요.");
+  const app = initializeApp(FIREBASE_CONFIG);
+  const cred = await signInAnonymously(getAuth(app));
+  const uid = cred.user.uid;
+  const db = F.getDatabase(app);
+  const root = `homes/${HOME_ID}`;
+  const meRef = F.ref(db, `${root}/players/${uid}`);
+  let offset = 0, current = null;
+  F.onValue(F.ref(db, ".info/serverTimeOffset"), s => offset = s.val() || 0);
+  F.onValue(F.ref(db, ".info/connected"), s => {
+    if (s.val() === true && current){
+      F.onDisconnect(meRef).remove().then(()=> F.set(meRef, {...current, ts:F.serverTimestamp()})).catch(console.warn);
+    }
+  });
+  return {
+    mode:"firebase", uid,
+    now: () => Date.now() + offset,
+    join(state){ current = {...state}; return F.onDisconnect(meRef).remove().then(()=>F.set(meRef, {...current, ts:F.serverTimestamp()})); },
+    update(patch){ if (!current) return; Object.assign(current, patch); F.update(meRef, {...patch, ts:F.serverTimestamp()}).catch(console.warn); },
+    async leave(){ current = null; await F.onDisconnect(meRef).cancel(); await F.remove(meRef); },
+    onPlayers(add, change, remove){
+      const pr = F.ref(db, `${root}/players`);
+      F.onChildAdded(pr, s => add(s.key, s.val()));
+      F.onChildChanged(pr, s => change(s.key, s.val()));
+      F.onChildRemoved(pr, s => remove(s.key));
+    },
+    sendChat(msg){ return F.push(F.ref(db, `${root}/chat`), {...msg, ts:F.serverTimestamp()}); },
+    onChat(cb){ F.onChildAdded(F.query(F.ref(db, `${root}/chat`), F.limitToLast(60)), s => cb(s.key, s.val())); },
+  };
+}
+
+/* ---------- 네트워크: 데모 모드 (같은 기기의 탭끼리) ---------- */
+function makeDemoNet(){
+  const uid = "demo-" + Math.random().toString(36).slice(2,9);
+  const ch = ("BroadcastChannel" in window) ? new BroadcastChannel("family-home-demo-" + HOME_ID) : null;
+  let current = null; const seen = {}; let H_ = {};
+  const post = m => { try{ ch && ch.postMessage(m); }catch(e){} };
+  if (ch) ch.onmessage = ({data:m}) => {
+    if (!m || m.uid === uid) return;
+    if (m.t === "hello" && current) post({t:"state", uid, data:{...current, ts:Date.now()}});
+    if (m.t === "state" && H_.add){
+      const first = !seen[m.uid]; seen[m.uid] = Date.now();
+      first ? H_.add(m.uid, m.data) : H_.change(m.uid, m.data);
+      if (first && current) post({t:"state", uid, data:{...current, ts:Date.now()}});
+    }
+    if (m.t === "bye" && seen[m.uid]){ delete seen[m.uid]; H_.remove && H_.remove(m.uid); }
+    if (m.t === "chat" && H_.chat) H_.chat(m.key, m.msg);
+  };
+  setInterval(()=>{
+    if (current) post({t:"state", uid, data:{...current, ts:Date.now()}});
+    for (const k in seen) if (Date.now() - seen[k] > 12000){ delete seen[k]; H_.remove && H_.remove(k); }
+  }, 4000);
+  addEventListener("pagehide", ()=>post({t:"bye", uid}));
+  return {
+    mode:"demo", uid, now: () => Date.now(),
+    join(state){ current = {...state}; post({t:"hello", uid}); post({t:"state", uid, data:{...current, ts:Date.now()}}); return Promise.resolve(); },
+    update(patch){ if (!current) return; Object.assign(current, patch); post({t:"state", uid, data:{...current, ts:Date.now()}}); },
+    leave(){ current = null; post({t:"bye", uid}); return Promise.resolve(); },
+    onPlayers(add, change, remove){ H_.add=add; H_.change=change; H_.remove=remove; },
+    sendChat(msg){ const key = Date.now()+"-"+uid; const full={...msg, ts:Date.now()}; post({t:"chat", key, msg:full}); H_.chat && H_.chat(key, full); return Promise.resolve(); },
+    onChat(cb){ H_.chat = cb; },
+  };
+}
+
+/* ---------- 입장 화면 ---------- */
+const $ = id => document.getElementById(id);
+const store = { get(k){ try{return localStorage.getItem(k);}catch(e){return null;} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} } };
+let chosen = store.get("fh_avatar"); if (!AVATARS[chosen]) chosen = null;
+let myColor = store.get("fh_color"); if (!COLORS.includes(myColor)) myColor = null;
+let myAcc = safeAcc(store.get("fh_acc"));
+const lookOf = k => ({ color: myColor || DEFAULT_COLOR[k], acc: myAcc });
+function refreshPreviews(){
+  document.querySelectorAll(".choice").forEach(b => {
+    b.querySelector(".pv > div").innerHTML = avatarSVG(b.dataset.k, lookOf(b.dataset.k));
+  });
+  document.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x.dataset.c === (myColor || DEFAULT_COLOR[chosen || "dad"])));
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.a === myAcc));
+}
+$("nick").value = store.get("fh_name") || "";
+
+for (const [k, a] of Object.entries(AVATARS)){
+  const b = document.createElement("button");
+  b.className = "choice" + (k===chosen ? " on" : ""); b.dataset.k = k;
+  const h = Math.round(64 * (0.55 + a.scale*0.45));
+  b.innerHTML = `<div class="pv"><div style="width:${Math.round(h*2/3)}px;height:${h}px"></div></div><span></span>`;
+  b.querySelector("span").textContent = a.short;
+  b.onclick = () => { chosen = k; document.querySelectorAll(".choice").forEach(x=>x.classList.toggle("on", x.dataset.k===k)); validate(); refreshPreviews(); };
+  $("choices").appendChild(b);
+}
+for (const c of COLORS){
+  const b = document.createElement("button"); b.className = "sw"; b.dataset.c = c; b.style.background = c; b.setAttribute("aria-label", "옷 색깔");
+  b.onclick = () => { myColor = c; refreshPreviews(); };
+  $("swatches").appendChild(b);
+}
+for (const [a, label] of Object.entries(ACCS)){
+  const b = document.createElement("button"); b.className = "chip"; b.dataset.a = a; b.textContent = label;
+  b.onclick = () => { myAcc = a; refreshPreviews(); };
+  $("accs").appendChild(b);
+}
+refreshPreviews();
+function validate(){ $("enter").disabled = !(chosen && $("nick").value.trim()); }
+$("nick").addEventListener("input", validate); validate();
+$("nick").addEventListener("keydown", e => { if (e.key==="Enter" && !$("enter").disabled) $("enter").click(); });
+
+if (!FIREBASE_CONFIG){
+  $("joinNotice").hidden = false;
+  $("joinNotice").textContent = "⚠️ 데모 모드예요. 아직 Firebase 설정이 없어서 이 기기의 다른 탭끼리만 서로 보여요. 가족과 함께 쓰려면 설정가이드를 따라 설정값을 넣어 주세요.";
+}
+
+/* ---------- 게임 ---------- */
+let net, me, myAv, scale = 1;
+const players = {};   // uid -> {av, data, dx, dy}
+const toastEl = $("toast");
+function toast(t){ toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove("show"), 2000); }
+
+$("enter").onclick = async () => {
+  const name = $("nick").value.trim().slice(0,8);
+  if (!name || !chosen) return;
+  store.set("fh_name", name); store.set("fh_avatar", chosen);
+  if (myColor) store.set("fh_color", myColor); store.set("fh_acc", myAcc);
+  $("enter").disabled = true; $("enter").textContent = "들어가는 중…";
+  try{
+    net = FIREBASE_CONFIG ? await makeFirebaseNet() : makeDemoNet();
+  }catch(e){
+    console.error(e);
+    $("joinNotice").hidden = false; $("joinNotice").classList.add("err");
+    $("joinNotice").textContent = "연결하지 못했어요. Firebase 설정(익명 로그인 사용, 데이터베이스 주소, 보안 규칙)을 확인해 주세요. (" + (e.code || e.message) + ")";
+    $("enter").disabled = false; $("enter").textContent = "다시 시도";
+    return;
+  }
+  startGame(name, chosen);
+};
+
+function startGame(name, type){
+  $("join").hidden = true; $("game").hidden = false;
+  drawWorld(); buildGrid(); fit();
+  const sx = 345 + (Math.random()*30-15), sy = 540 + Math.random()*40;
+  const look = lookOf(type);
+  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, x:sx, y:sy, dir:1, act:"idle", path:[], moving:false, room:"garden" };
+  myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y);
+  net.join(snapshot()).catch(e => { console.error(e); toast("연결에 문제가 있어요. 설정을 확인해 주세요"); });
+  net.onPlayers(onAdd, onChange, onRemove);
+  joinTime = net.now();
+  net.onChat(onChat);
+  updateRoom(); updatePeople(); updateTalkBtn();
+  requestAnimationFrame(loop);
+  setInterval(()=>net.update({ act: me.act }), 30000); // 접속 유지 신호
+  toast(`${name}님, 어서 오세요! 화면을 눌러 이동해요`);
+}
+
+function snapshot(){
+  return { name:me.name, avatar:me.avatar, color:me.color, acc:me.acc, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act, walk:me.moving };
+}
+
+/* 다른 가족 */
+function onAdd(uid, d){
+  if (uid === me.uid || !d || !AVATARS[d.avatar]) return;
+  if (d.ts && net.now() - d.ts > 120000) return; // 오래된 접속 기록은 무시
+  if (players[uid]) return onChange(uid, d);
+  const av = new Avatar(d.avatar, d.name || "가족", false, d);
+  players[uid] = { av, data:d, dx:d.x, dy:d.y };
+  av.setPos(d.x, d.y);
+  updatePeople();
+  toast(`${d.name || "가족"}님이 들어왔어요`);
+}
+function onChange(uid, d){
+  if (uid === me.uid || !d) return;
+  const p = players[uid];
+  if (!p) return onAdd(uid, d);
+  if (p.data.name !== d.name) p.av.setName(d.name);
+  if (AVATARS[d.avatar]) p.av.setLook(d.avatar, d);
+  p.data = d;
+  updatePeople();
+}
+function onRemove(uid){
+  const p = players[uid]; if (!p) return;
+  p.av.remove(); delete players[uid]; updatePeople();
+  toast(`${p.data.name || "가족"}님이 나갔어요`);
+}
+
+/* ---------- 화면 맞추기 & 터치 ---------- */
+const stage = $("stage");
+function fit(){
+  const r = stage.getBoundingClientRect();
+  scale = Math.min(r.width / W, r.height / H);
+  const ox = (r.width - W*scale)/2, oy = (r.height - H*scale)/2;
+  world.style.transform = `translate(${ox}px,${oy}px) scale(${scale})`;
+}
+addEventListener("resize", fit);
+if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+
+let downAt = null;
+stage.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+stage.addEventListener("pointerup", e => {
+  if (!downAt || !me) return;
+  const moved = Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]); downAt = null;
+  if (moved > 20) return;
+  closePanels();
+  if (!$("talkSheet").hidden) closeTalk();
+  const r = world.getBoundingClientRect();
+  const x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
+  if (x < 0 || y < 0 || x > W || y > H) return;
+  const path = findPath(me.x, me.y, x, y);
+  if (!path.length) return;
+  me.path = path; me.act = "idle"; setActBtn("idle");
+  const mark = el("div","tapmark",{left:px(path[path.length-1][0]), top:px(path[path.length-1][1])});
+  setTimeout(()=>mark.remove(), 650);
+  if (!me.moving){ me.moving = true; updateTalkBtn(); }
+  sendNow();
+});
+
+/* ---------- 행동 버튼 ---------- */
+function setActBtn(a){ document.querySelectorAll("#actions [data-act]").forEach(b=>b.classList.toggle("on", b.dataset.act===a)); }
+let waveTimer;
+document.querySelectorAll("#actions [data-act]").forEach(b => b.onclick = () => {
+  if (!me) return;
+  const act = b.dataset.act;
+  if (me.moving){ me.path = []; me.moving = false; updateTalkBtn(); }
+  if (act === "sit" || act === "lie"){
+    let best = null, bd = 56;
+    for (const s of SPOTS){ if (s.k!=="both" && s.k!==act) continue; const d = Math.hypot(s.x-me.x, s.y-me.y); if (d < bd){ bd = d; best = s; } }
+    if (best){ me.x = best.x; me.y = best.y; }
+    toast(best ? `${best.n}에 ${act==="sit"?"앉았어요":"누웠어요"}` : (act==="sit" ? "바닥에 앉았어요" : "바닥에 누웠어요"));
+  }
+  me.act = act; setActBtn(act);
+  clearTimeout(waveTimer);
+  if (act === "wave") waveTimer = setTimeout(()=>{ if (me.act==="wave"){ me.act="idle"; setActBtn("idle"); sendNow(); } }, 2600);
+  updateRoom(); sendNow();
+});
+
+/* ---------- 말하기 & 대화창 ---------- */
+function updateTalkBtn(){ $("btnTalk").classList.toggle("off", !!(me && me.moving)); }
+$("btnTalk").onclick = () => {
+  if (!me) return;
+  if (me.moving){ toast("멈춘 다음에 말할 수 있어요"); return; }
+  closePanels();
+  $("talkSheet").hidden = false;
+  $("talkInput").focus();
+};
+function closeTalk(){ $("talkSheet").hidden = true; $("talkInput").blur(); }
+$("talkClose").onclick = closeTalk;
+$("talkForm").onsubmit = e => {
+  e.preventDefault();
+  const text = $("talkInput").value.trim().slice(0,100);
+  if (!text) return;
+  $("talkInput").value = "";
+  net.sendChat({ uid:me.uid, name:me.name, avatar:me.avatar, text }).catch(err => { console.error(err); toast("메시지를 보내지 못했어요"); });
+};
+
+let joinTime = 0, unread = 0;
+function onChat(key, m){
+  if (!m || typeof m.text !== "string") return;
+  addLog(m);
+  const fresh = !m.ts || (net.now() - m.ts < 10000 && m.ts >= joinTime - 3000);
+  if (fresh){
+    if (m.uid === me.uid) myAv.say(m.text);
+    else if (players[m.uid]) players[m.uid].av.say(m.text);
+    if (m.uid !== me.uid && $("logPanel").hidden){ unread++; $("unread").textContent = unread > 99 ? "99+" : unread; $("unread").hidden = false; }
+  }
+}
+function addLog(m){
+  const list = $("logList");
+  const empty = list.querySelector(".empty"); if (empty) empty.remove();
+  const row = document.createElement("div");
+  row.className = "msg" + (m.uid === me.uid ? " mine" : "");
+  const t = m.ts ? new Date(m.ts) : new Date();
+  const hh = String(t.getHours()).padStart(2,"0"), mm = String(t.getMinutes()).padStart(2,"0");
+  row.innerHTML = `<div class="who"></div><div class="body"><div class="meta"><b></b><span></span></div><div class="text"></div></div>`;
+  row.querySelector(".who").textContent = (AVATARS[m.avatar] || AVATARS.dad).emoji;
+  row.querySelector("b").textContent = m.name || "가족";
+  row.querySelector(".meta span").textContent = `${hh}:${mm}`;
+  row.querySelector(".text").textContent = m.text;
+  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  list.appendChild(row);
+  while (list.children.length > 80) list.firstChild.remove();
+  if (atBottom || m.uid === me.uid) list.scrollTop = list.scrollHeight;
+}
+$("btnExit").onclick = async () => {
+  if (!confirm("집에서 나가서 캐릭터를 다시 고를까요?")) return;
+  try { await net.leave(); } catch(e) { console.warn(e); }
+  location.reload();
+};
+function closePanels(){ $("logPanel").hidden = true; $("peoplePanel").hidden = true; }
+$("btnLog").onclick = () => {
+  const open = $("logPanel").hidden; closePanels(); closeTalk();
+  $("logPanel").hidden = !open;
+  if (open){ unread = 0; $("unread").hidden = true; const l=$("logList"); l.scrollTop = l.scrollHeight; }
+};
+$("btnPeople").onclick = () => { const open = $("peoplePanel").hidden; closePanels(); closeTalk(); $("peoplePanel").hidden = !open; updatePeople(); };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dataset.close).hidden = true);
+
+function updatePeople(){
+  if (!me) return;
+  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y}, ...Object.values(players).map(p=>({name:p.data.name, avatar:p.data.avatar, x:p.dx, y:p.dy}))];
+  $("peopleCount").textContent = all.length;
+  if ($("peoplePanel").hidden) return;
+  const list = $("peopleList"); list.textContent = "";
+  for (const p of all){
+    const row = document.createElement("div"); row.className = "person";
+    row.innerHTML = `<span class="who"></span><b></b><span class="where"></span>`;
+    row.querySelector(".who").textContent = (AVATARS[p.avatar]||AVATARS.dad).emoji;
+    row.querySelector("b").textContent = p.name || "가족";
+    row.querySelector(".where").textContent = "📍 " + roomAt(p.x, p.y).name;
+    list.appendChild(row);
+  }
+}
+function updateRoom(){
+  const r = roomAt(me.x, me.y);
+  if (r.id !== me.room || !$("roomName").dataset.set){
+    me.room = r.id; $("roomName").dataset.set = "1";
+    $("roomName").textContent = "📍 " + r.name;
+  }
+}
+
+/* ---------- 보내기 (너무 자주 보내지 않게) ---------- */
+let lastSent = 0;
+function sendNow(){ lastSent = performance.now(); net.update(snapshot()); }
+function sendThrottled(){ if (performance.now() - lastSent > 180) sendNow(); }
+
+/* ---------- 매 프레임 ---------- */
+let lastT = performance.now(), peopleTick = 0;
+function loop(t){
+  const dt = Math.min(0.05, (t - lastT)/1000); lastT = t;
+  // 나
+  if (me.path.length){
+    const [tx,ty] = me.path[0];
+    const dx = tx-me.x, dy = ty-me.y, dist = Math.hypot(dx,dy), step = AVATARS[me.avatar].speed*dt;
+    if (Math.abs(dx) > 0.5) me.dir = dx < 0 ? -1 : 1;
+    if (dist <= step){ me.x = tx; me.y = ty; me.path.shift(); }
+    else { me.x += dx/dist*step; me.y += dy/dist*step; }
+    if (!me.path.length){ me.moving = false; updateTalkBtn(); sendNow(); }
+    else sendThrottled();
+    updateRoom();
+  }
+  myAv.setPos(me.x, me.y);
+  myAv.setState(me.moving, me.act, me.dir);
+  // 다른 가족: 받은 위치로 부드럽게 따라가기
+  for (const uid in players){
+    const p = players[uid], d = p.data;
+    const dx = d.x-p.dx, dy = d.y-p.dy, dist = Math.hypot(dx,dy);
+    let walking = false;
+    if (dist > 0.5){
+      if (dist > 220){ p.dx = d.x; p.dy = d.y; }
+      else {
+        const sp = Math.max(AVATARS[d.avatar]?.speed || 110, dist*4) * dt;
+        if (dist <= sp){ p.dx = d.x; p.dy = d.y; } else { p.dx += dx/dist*sp; p.dy += dy/dist*sp; walking = true; }
+      }
+    }
+    walking = walking || (d.walk && dist > 0.5);
+    p.av.setPos(p.dx, p.dy);
+    p.av.setState(walking, d.act || "idle", d.dir || 1);
+  }
+  if ((peopleTick += dt) > 1){ peopleTick = 0; if (!$("peoplePanel").hidden) updatePeople(); }
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

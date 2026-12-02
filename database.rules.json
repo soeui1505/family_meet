@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "homes": {
+      "$home": {
+        ".read": "auth != null",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['name', 'avatar', 'x', 'y'])",
+            "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12" },
+            "avatar": { ".validate": "newData.isString() && newData.val().matches(/^(dad|mom|boy|baby)$/)" },
+            "x":      { ".validate": "newData.isNumber()" },
+            "y":      { ".validate": "newData.isNumber()" },
+            "color":  { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)" },
+            "acc":    { ".validate": "newData.isString() && newData.val().length <= 10" },
+            "$other": { ".validate": true }
+          }
+        },
+        "chat": {
+          "$msg": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.hasChildren(['uid', 'name', 'text', 'ts']) && newData.child('uid').val() === auth.uid",
+            "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+            "name": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "ts":   { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": true }
+          }
+        }
+      }
+    }
+  }
+}
