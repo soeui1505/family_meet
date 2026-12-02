@@ -44,13 +44,16 @@
   .field-label{font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 7px}
   #nick{width:100%;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:17px;outline:none}
   #nick:focus{border-color:var(--accent)}
-  .choices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .genders{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .gbtn{padding:10px 0;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:17px;font-weight:800;color:var(--muted)}
+  .gbtn.on{border-color:var(--accent);background:var(--accent);color:#fff}
+  .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .choice{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 6px;border-radius:14px;
     border:2px solid var(--line);background:#fff;transition:transform .1s}
   .choice:active{transform:scale(.97)}
   .choice.on{border-color:var(--accent);background:#fff1ea}
   .choice .pv{height:64px;display:flex;align-items:flex-end}
-  .choice span{font-size:12.5px;font-weight:700;line-height:1.25;text-align:center;word-break:keep-all}
+  .choice span{font-size:15px;font-weight:700;line-height:1.25;text-align:center;word-break:keep-all}
   .swatches{display:flex;flex-wrap:wrap;gap:7px;justify-content:space-between}
   .sw{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px transparent;transition:.15s}
   .sw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
@@ -281,7 +284,8 @@
     <p class="sub">이름과 캐릭터를 고르고 들어오세요</p>
     <div class="field-label">닉네임</div>
     <input id="nick" maxlength="8" placeholder="예) 아빠, 엄마, 준이" autocomplete="off">
-    <div class="field-label">캐릭터</div>
+    <div class="field-label">캐릭터 (성별 → 나이)</div>
+    <div class="genders" id="genders"></div>
     <div class="choices" id="choices"></div>
     <div class="field-label">옷 색깔</div>
     <div class="swatches" id="swatches"></div>
@@ -390,10 +394,16 @@ const AVATARS = {
   mom:  { label:"엄마 (성인 여자)",  short:"성인 여자",  emoji:"👩", scale:0.95, speed:120 },
   boy:  { label:"남자 어린이",       short:"남자 어린이", emoji:"👦", scale:0.76, speed:112 },
   baby: { label:"남자 아기",         short:"남자 아기",  emoji:"👶", scale:0.60, speed:85  },
+  girl: { label:"여자 어린이",       short:"여자 어린이", emoji:"👧", scale:0.76, speed:112 },
+  babygirl: { label:"여자 아기",     short:"여자 아기",  emoji:"👶", scale:0.60, speed:85  },
 };
+// 성별 → 나이별 캐릭터
+const GENDERS = { m:{ label:"👨 남자", list:[["dad","어른"],["boy","어린이"],["baby","아기"]] },
+                  f:{ label:"👩 여자", list:[["mom","어른"],["girl","어린이"],["babygirl","아기"]] } };
+const genderOf = k => (k === "mom" || k === "girl" || k === "babygirl") ? "f" : "m";
 const BASE_W = 48, BASE_H = 72;   // 캐릭터 기본 크기
 const COLORS = ["#4f7fd6","#ec7a96","#f5b83d","#3e9a6a","#8e6bd1","#e0614b","#4bb6c9","#5b5f73"];
-const DEFAULT_COLOR = { dad:"#4f7fd6", mom:"#ec7a96", boy:"#f5b83d", baby:"#4bb6c9" };
+const DEFAULT_COLOR = { dad:"#4f7fd6", mom:"#ec7a96", boy:"#f5b83d", baby:"#4bb6c9", girl:"#8e6bd1", babygirl:"#ec7a96" };
 const ACCS = { none:"없음", glasses:"👓 안경", cap:"🧢 모자", ribbon:"🎀 리본", crown:"👑 왕관", flower:"🌼 꽃" };
 // 다른 사람이 보낸 값은 그대로 쓰지 않고 확인해서 사용
 const safeColor = (c, type) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : DEFAULT_COLOR[type] || "#4f7fd6";
@@ -414,16 +424,23 @@ function avatarSVG(type, opt = {}){
     mom:  {skin:"#f8d5b5", hair:"#5a3726", top:color, leg:"#f8d5b5", shoe:"#8a4a3a"},
     boy:  {skin:"#f7d0a6", hair:"#4a3020", top:color, leg:"#f7d0a6", shoe:"#34405e", shorts:"#34405e"},
     baby: {skin:"#fbd9bc", hair:"#c08a5a", top:color, leg:color, shoe:color},
+    girl: {skin:"#f8d5b5", hair:"#5a3726", top:color, leg:"#f8d5b5", shoe:"#e0614b"},
+    babygirl: {skin:"#fbd9bc", hair:"#a8693f", top:color, leg:color, shoe:color},
   }[type];
-  const baby = type === "baby";
+  const baby = type === "baby" || type === "babygirl";
   const hy = baby ? 17 : 14, hr = baby ? 12.5 : 10;      // 머리 위치/크기
   const legY = baby ? 44 : 40, legH = baby ? 9 : 14;
 
   const hairBack = type === "mom"
-    ? `<path d="M8 15 Q8 3 20 3 Q32 3 32 15 L33.5 36 Q20 40 6.5 36 Z" fill="${C.hair}"/>` : "";
+    ? `<path d="M8 15 Q8 3 20 3 Q32 3 32 15 L33.5 36 Q20 40 6.5 36 Z" fill="${C.hair}"/>`
+    : type === "girl"   // 양갈래 머리
+    ? `<circle cx="20" cy="${14}" r="11" fill="${C.hair}"/><ellipse cx="7.5" cy="20" rx="3.6" ry="6" fill="${C.hair}"/><ellipse cx="32.5" cy="20" rx="3.6" ry="6" fill="${C.hair}"/><circle cx="9" cy="13.5" r="1.8" fill="#ff5fa2"/><circle cx="31" cy="13.5" r="1.8" fill="#ff5fa2"/>`
+    : "";
 
   let body;
   if (type === "mom")      body = `<path d="M14 23 H26 L31 44 H9 Z" fill="${C.top}"/><path d="M14 23 H26 L27 27 H13 Z" fill="#fff" opacity=".35"/>`;
+  else if (type === "girl") body = `<path d="M13.5 23 H26.5 L30 41 H10 Z" fill="${C.top}"/><path d="M10.8 37 H29.2 L30 41 H10 Z" fill="#fff" opacity=".45"/><circle cx="20" cy="27" r="1.4" fill="#fff" opacity=".8"/>`;
+  else if (type === "babygirl") body = `<ellipse cx="20" cy="37" rx="10.5" ry="9.5" fill="${C.top}"/><path d="M10 39 Q20 46 30 39 L30.5 42 Q20 49 9.5 42 Z" fill="#fff" opacity=".55"/><circle cx="20" cy="34" r="2" fill="#fff" opacity=".7"/>`;
   else if (type === "boy") body = `<rect x="12" y="34" width="16" height="9" rx="3" fill="${C.shorts}"/><rect x="11.5" y="23" width="17" height="15" rx="6" fill="${C.top}"/><rect x="18" y="27" width="4" height="4" rx="1" fill="#fff" opacity=".7"/>`;
   else if (type === "baby")body = `<ellipse cx="20" cy="37" rx="10.5" ry="9.5" fill="${C.top}"/><circle cx="20" cy="35" r="2.2" fill="#fff" opacity=".7"/>`;
   else                     body = `<rect x="11" y="23" width="18" height="20" rx="6" fill="${C.top}"/><path d="M17 23 L20 28 L23 23" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/>`;
@@ -452,6 +469,8 @@ function avatarSVG(type, opt = {}){
   if (type === "mom")  hairFront = `<path d="M10 ${hy} Q11 ${hy-10} 20 ${hy-10} Q29 ${hy-10} 30 ${hy} Q25 ${hy-7} 17 ${hy-4} Q12 ${hy-3} 10 ${hy} Z" fill="${C.hair}"/>${acc==="none" ? `<circle cx="29" cy="${hy-6}" r="2.2" fill="#ffd34d"/>` : ""}`;
   if (type === "boy")  hairFront = `<path d="M10 ${hy-1} L11 ${hy-8} L14 ${hy-6} L16 ${hy-11} L19 ${hy-7} L22 ${hy-12} L24 ${hy-7} L28 ${hy-10} L29 ${hy-5} L30 ${hy-1} Q25 ${hy-6} 20 ${hy-6} Q15 ${hy-6} 10 ${hy-1} Z" fill="${C.hair}"/>`;
   if (type === "baby") hairFront = `<path d="M18.5 ${hy-12} q3 -3 5 0 q-2.5 -0.5 -2.6 2.2" fill="none" stroke="${C.hair}" stroke-width="1.8" stroke-linecap="round"/>`;
+  if (type === "girl") hairFront = `<path d="M10 ${hy} Q11 ${hy-10} 20 ${hy-10} Q29 ${hy-10} 30 ${hy} Q27 ${hy-5} 22 ${hy-6} Q20 ${hy-3} 18 ${hy-6} Q13 ${hy-5} 10 ${hy} Z" fill="${C.hair}"/>`;
+  if (type === "babygirl") hairFront = `<path d="M17 ${hy-12} q3 -3.5 6 0 q-3 -0.5 -3 2.4" fill="none" stroke="${C.hair}" stroke-width="1.8" stroke-linecap="round"/>${acc==="none" ? `<g transform="translate(${20+8} ${hy-9})"><path d="M0 0 L-3.6 -2.8 L-3.6 2.8 Z M0 0 L3.6 -2.8 L3.6 2.8 Z" fill="#ff5fa2"/><circle r="1.3" fill="#e0417f"/></g>` : ""}`;
 
   const ey = hy + (baby ? 1.5 : 1);
   const face = `
@@ -1130,19 +1149,43 @@ function refreshPreviews(){
     b.querySelector(".pv > div").innerHTML = avatarSVG(b.dataset.k, lookOf(b.dataset.k));
   });
   document.querySelectorAll(".sw").forEach(x => x.classList.toggle("on", x.dataset.c === (myColor || DEFAULT_COLOR[chosen || "dad"])));
-  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.a === myAcc));
+  document.querySelectorAll(".chip[data-a]").forEach(x => x.classList.toggle("on", x.dataset.a === myAcc));
 }
 $("nick").value = store.get("fh_name") || "";
 
-for (const [k, a] of Object.entries(AVATARS)){
-  const b = document.createElement("button");
-  b.className = "choice" + (k===chosen ? " on" : ""); b.dataset.k = k;
-  const h = Math.round(60 * (0.55 + a.scale*0.45));
-  b.innerHTML = `<div class="pv"><div style="width:${Math.round(h*2/3)}px;height:${h}px"></div></div><span></span>`;
-  b.querySelector("span").textContent = a.short;
-  b.onclick = () => { chosen = k; document.querySelectorAll(".choice").forEach(x=>x.classList.toggle("on", x.dataset.k===k)); validate(); refreshPreviews(); };
-  $("choices").appendChild(b);
+// ① 성별 고르기 → ② 그 성별의 어른/어린이/아기 중에서 캐릭터 고르기
+let myGender = chosen ? genderOf(chosen) : null;
+function renderGenders(){
+  const g = $("genders"); g.textContent = "";
+  for (const [id, info] of Object.entries(GENDERS)){
+    const b = document.createElement("button"); b.className = "gbtn" + (myGender === id ? " on" : ""); b.textContent = info.label;
+    b.onclick = () => {
+      if (myGender !== id){
+        // 이미 고른 나이대가 있으면 같은 나이대로 바꿔 줘요 (아빠 → 엄마)
+        const idx = chosen ? GENDERS[genderOf(chosen)].list.findIndex(([k]) => k === chosen) : -1;
+        myGender = id; chosen = idx >= 0 ? GENDERS[id].list[idx][0] : null;
+      }
+      renderGenders(); renderChoices(); validate();
+    };
+    g.appendChild(b);
+  }
 }
+function renderChoices(){
+  const box = $("choices"); box.textContent = "";
+  if (!myGender){ box.innerHTML = '<div class="notice" style="grid-column:1/-1;margin:0">먼저 남자/여자를 골라 주세요</div>'; return; }
+  for (const [k, age] of GENDERS[myGender].list){
+    const a = AVATARS[k];
+    const b = document.createElement("button");
+    b.className = "choice" + (k===chosen ? " on" : ""); b.dataset.k = k;
+    const h = Math.round(60 * (0.55 + a.scale*0.45));
+    b.innerHTML = `<div class="pv"><div style="width:${Math.round(h*2/3)}px;height:${h}px"></div></div><span></span>`;
+    b.querySelector("span").textContent = age;
+    b.onclick = () => { chosen = k; document.querySelectorAll(".choice").forEach(x=>x.classList.toggle("on", x.dataset.k===k)); validate(); refreshPreviews(); };
+    box.appendChild(b);
+  }
+  refreshPreviews();
+}
+renderGenders(); renderChoices();
 for (const c of COLORS){
   const b = document.createElement("button"); b.className = "sw"; b.dataset.c = c; b.style.background = c; b.setAttribute("aria-label", "옷 색깔");
   b.onclick = () => { myColor = c; refreshPreviews(); };

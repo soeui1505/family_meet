@@ -8,7 +8,7 @@
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "newData.hasChildren(['name', 'avatar', 'x', 'y'])",
             "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12" },
-            "avatar": { ".validate": "newData.isString() && newData.val().matches(/^(dad|mom|boy|baby)$/)" },
+            "avatar": { ".validate": "newData.isString() && newData.val().matches(/^(dad|mom|boy|baby|girl|babygirl)$/)" },
             "x":      { ".validate": "newData.isNumber()" },
             "y":      { ".validate": "newData.isNumber()" },
             "color":  { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)" },
