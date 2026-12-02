@@ -135,6 +135,13 @@
   .person.tap:active{background:#fff1ea}
   .person .go{color:var(--accent);font-weight:800;font-size:20px;margin-left:4px}
   .phint{font-size:13px;color:var(--muted);padding:2px 2px 6px}
+  /* 지도 위쪽에 잠깐 떠 있는 대화 */
+  #chatFeed{position:absolute;left:8px;right:8px;top:6px;z-index:30;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+  .feed{max-width:100%;background:rgba(255,255,255,.93);border-radius:14px;padding:6px 12px;font-size:16px;line-height:1.4;color:#2b2118;
+    box-shadow:0 2px 8px rgba(60,40,20,.18);word-break:break-word;animation:feedIn .25s ease-out;transition:opacity .6s, transform .6s}
+  .feed b{margin-right:4px;font-weight:800}
+  .feed.out{opacity:0;transform:translateY(-6px)}
+  @keyframes feedIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   #toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:rgba(40,30,25,.88);color:#fff;
     padding:11px 18px;border-radius:22px;font-size:16px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -295,7 +302,7 @@
     <button class="pill" id="btnBell" aria-label="접속 알림 켜기/끄기">🔔</button>
     <button class="pill" id="btnExit" aria-label="캐릭터 바꾸기">🚪</button>
   </header>
-  <main id="stage"><div id="world"></div></main>
+  <main id="stage"><div id="world"></div><div id="chatFeed" aria-live="polite"></div></main>
   <nav id="actions">
     <button data-act="idle" class="on">🧍<span>서기</span></button>
     <button data-act="sit">🪑<span>앉기</span></button>
@@ -1447,6 +1454,20 @@ $("talkForm").onsubmit = e => {
 
 let joinTime = 0, unread = 0;
 let chatSince = 0;
+// 지도 위쪽에 "닉네임: 메시지"를 잠깐 보여 주고 8초 뒤에 사라져요 (최대 4줄)
+function showFeed(m){
+  const box = $("chatFeed");
+  const row = document.createElement("div"); row.className = "feed";
+  const nb = document.createElement("b");
+  const d = m.uid === me.uid ? me : (players[m.uid] && players[m.uid].data);
+  const c = safeColor(d && d.color, (d && d.avatar) || m.avatar || "dad");
+  nb.style.color = tagTextColor(c) === "#ffffff" ? c : "#8a5a00";
+  nb.textContent = (m.name || "가족") + ":";
+  row.append(nb, document.createTextNode(m.text));
+  box.appendChild(row);
+  while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => { row.classList.add("out"); setTimeout(() => row.remove(), 700); }, 8000);
+}
 function onChat(key, m){
   if (!m || typeof m.text !== "string") return;
   if (m.ts && m.ts < chatSince) return;            // 내가 들어오기 전 대화는 보여 주지 않아요
@@ -1456,6 +1477,7 @@ function onChat(key, m){
   if (fresh){
     if (m.uid === me.uid) myAv.say(m.text);
     else if (players[m.uid]) players[m.uid].av.say(m.text);
+    showFeed(m);
     if (m.uid !== me.uid && $("logPanel").hidden){ unread++; $("unread").textContent = unread > 99 ? "99+" : unread; $("unread").hidden = false; }
   }
 }
