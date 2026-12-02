@@ -57,7 +57,7 @@
   #unread{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;
     display:flex;align-items:center;justify-content:center}
   #stage{flex:1;position:relative;overflow:hidden;touch-action:none}
-  #world{position:absolute;left:0;top:0;width:400px;height:780px;transform-origin:0 0}
+  #world{position:absolute;left:0;top:0;width:400px;height:650px;transform-origin:0 0}
   #actions{flex:none;display:flex;justify-content:space-around;gap:4px;padding:6px 6px calc(8px + var(--safe-b));background:var(--card);
     box-shadow:0 -2px 10px rgba(80,50,20,.08)}
   #actions button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;font-size:22px;line-height:1}
@@ -232,7 +232,7 @@ const HOME_ID = "our-home";
 
 /* ===================================================================== */
 
-const W = 400, H = 780;
+const W = 400, H = 650;
 
 /* ---------- 아바타 ---------- */
 const AVATARS = {
@@ -329,7 +329,7 @@ const ROOMS = [
   {id:"living", name:"거실",       x:10,  y:220, w:290, h:260, floor:"f-wood",  lx:16,  ly:456},
   {id:"bath",   name:"화장실",     x:300, y:220, w:90,  h:120, floor:"f-tile",  lx:306, ly:226},
   {id:"hall",   name:"현관",       x:300, y:340, w:90,  h:140, floor:"f-stone", lx:350, ly:346},
-  {id:"garden", name:"앞마당 정원", x:0,   y:480, w:400, h:300, floor:"f-grass", lx:8,   ly:488},
+  {id:"garden", name:"앞마당 정원", x:0,   y:480, w:400, h:170, floor:"f-grass", lx:8,   ly:488},
 ];
 const WALLS = [
   [7,7,386,6], [7,7,6,476], [387,7,6,476],                 // 바깥 위/왼쪽/오른쪽
@@ -341,7 +341,7 @@ const WALLS = [
   [297,337,96,6],                                           // 화장실-현관
 ];
 const DOORS = [[105,218,40,4],[245,218,40,4],[168,78,4,34],[298,258,4,34],[323,478,44,4]];
-const OBSTACLES = [ [40,664,100,52], [22,520,16,14], [362,700,16,14], [180,744,16,14] ]; // 연못, 나무 기둥
+const OBSTACLES = [ [30,566,90,46], [20,520,16,14], [374,618,14,12], [152,630,16,12] ]; // 연못, 나무 기둥
 const SPOTS = [
   {x:55, y:120, k:"both", n:"침대"}, {x:100,y:120,k:"both", n:"침대"},
   {x:337,y:76,  k:"both", n:"아기 침대"}, {x:270,y:182,k:"sit", n:"흔들의자"},
@@ -349,9 +349,9 @@ const SPOTS = [
   {x:52, y:282, k:"both", n:"소파"}, {x:96,y:282,k:"both",n:"소파"}, {x:140,y:282,k:"both",n:"소파"},
   {x:206,y:360, k:"sit",  n:"식탁 의자"}, {x:268,y:360,k:"sit",n:"식탁 의자"},
   {x:352,y:258, k:"both", n:"욕조"}, {x:366,y:330,k:"sit", n:"변기"},
-  {x:214,y:614, k:"sit",  n:"벤치"}, {x:252,y:614,k:"sit",n:"벤치"},
-  {x:330,y:640, k:"sit",  n:"그네"},
-  {x:250,y:722, k:"both", n:"돗자리"}, {x:290,y:722,k:"both",n:"돗자리"},
+  {x:158,y:546, k:"sit",  n:"벤치"}, {x:192,y:546,k:"sit",n:"벤치"},
+  {x:264,y:566, k:"sit",  n:"그네"},
+  {x:222,y:612, k:"both", n:"돗자리"}, {x:262,y:612,k:"both",n:"돗자리"},
 ];
 
 function roomAt(x, y){
@@ -378,16 +378,16 @@ function drawWorld(){
 
   // --- 정원 ---
   box(0,480,400,4,{background:"#8cc56f"});
-  box(338,483,20,290,{background:"repeating-linear-gradient(0deg,#d9cbb3 0 14px,transparent 14px 20px)",borderRadius:"4px"}); // 돌길
-  box(40,664,100,52,{background:"radial-gradient(ellipse at 40% 40%,#9fd8f0,#5fb3d9)",borderRadius:"50%",boxShadow:"inset 0 0 0 4px #c9b89a"});
-  emo(70,686,"🐟",14); emo(112,676,"🪷",14);
-  emo(30,510,"🌳",48); emo(370,690,"🌳",44); emo(188,736,"🌲",40);
-  for (const [x,y] of [[150,520],[170,528],[190,520],[60,600],[80,612],[100,600],[280,520],[300,530]]) emo(x,y,["🌷","🌼","🌸"][(x+y)%3],16);
-  box(196,594,74,12,{background:"#a8774f",borderRadius:"4px",boxShadow:"0 3px 0 #7c5536"}); // 벤치
-  box(306,606,48,6,{background:"#7c5536",borderRadius:"3px"}); box(310,606,3,40,{background:"#7c5536"}); box(347,606,3,40,{background:"#7c5536"});
-  box(318,630,22,6,{background:"#e0795b",borderRadius:"3px"}); // 그네
-  box(226,700,90,40,{background:"repeating-linear-gradient(90deg,#f6b6b6 0 10px,#fff 10px 20px)",borderRadius:"6px",opacity:".9"}); // 돗자리
-  emo(345,760,"📮",18);
+  box(338,483,20,160,{background:"repeating-linear-gradient(0deg,#d9cbb3 0 14px,transparent 14px 20px)",borderRadius:"4px"}); // 돌길
+  box(30,566,90,46,{background:"radial-gradient(ellipse at 40% 40%,#9fd8f0,#5fb3d9)",borderRadius:"50%",boxShadow:"inset 0 0 0 4px #c9b89a"});
+  emo(60,588,"🐟",14); emo(98,580,"🪷",14);
+  emo(28,512,"🌳",42); emo(382,610,"🌳",36); emo(160,624,"🌲",30);
+  for (const [x,y] of [[150,500],[172,506],[194,500],[70,520],[280,500],[302,506],[300,624]]) emo(x,y,["🌷","🌼","🌸"][(x+y)%3],15);
+  box(140,526,70,12,{background:"#a8774f",borderRadius:"4px",boxShadow:"0 3px 0 #7c5536"}); // 벤치
+  box(240,520,48,6,{background:"#7c5536",borderRadius:"3px"}); box(244,520,3,40,{background:"#7c5536"}); box(281,520,3,40,{background:"#7c5536"});
+  box(253,544,22,6,{background:"#e0795b",borderRadius:"3px"}); // 그네
+  box(196,588,90,38,{background:"repeating-linear-gradient(90deg,#f6b6b6 0 10px,#fff 10px 20px)",borderRadius:"6px",opacity:".9"}); // 돗자리
+  emo(378,540,"📮",18);
 
   // --- 안방 ---
   box(26,32,108,110,{background:"#fff",borderRadius:"10px",boxShadow:"0 0 0 4px #b98b63"});
@@ -455,7 +455,7 @@ function blockRect(x,y,w,h,pad){
 function buildGrid(){
   for (const w of WALLS) blockRect(w[0],w[1],w[2],w[3],5);
   for (const o of OBSTACLES) blockRect(o[0],o[1],o[2],o[3],3);
-  blockRect(-20,480,28,300,0); blockRect(392,480,30,300,0); blockRect(0,768,400,30,0);
+  blockRect(-20,480,28,200,0); blockRect(392,480,30,200,0); blockRect(0,640,400,30,0);
 }
 const isFree = (i,j) => i>=0 && j>=0 && i<GW && j<GH && !blocked[j*GW+i];
 function nearestFree(i,j){
@@ -685,7 +685,7 @@ $("enter").onclick = async () => {
 function startGame(name, type){
   $("join").hidden = true; $("game").hidden = false;
   drawWorld(); buildGrid(); fit();
-  const sx = 345 + (Math.random()*30-15), sy = 540 + Math.random()*40;
+  const sx = 330 + (Math.random()*30-15), sy = 505 + Math.random()*30;
   const look = lookOf(type);
   me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, x:sx, y:sy, dir:1, act:"idle", path:[], moving:false, room:"garden" };
   myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y);
