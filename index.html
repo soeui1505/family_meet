@@ -121,6 +121,14 @@
   .place b{font-size:17px}
   .place small{font-size:13px;color:var(--muted);min-height:16px}
   .place.here{border-color:var(--accent);background:#fff1ea}
+  /* 위쪽 장소 이동 메뉴는 한눈에 보이게 작게 (4칸 × 2줄) */
+  #placeList.places{grid-template-columns:repeat(4,1fr);gap:6px}
+  #placeList .place{padding:8px 2px 6px;border-radius:12px;gap:1px;position:relative}
+  #placeList .place .pe{font-size:26px}
+  #placeList .place b{font-size:13.5px;white-space:nowrap}
+  #placeList .place small{position:absolute;top:-6px;right:-4px;min-height:0;background:#4b8a3c;color:#fff;font-size:11px;font-weight:800;
+    border-radius:10px;padding:1px 6px;line-height:16px}
+  #placeList .place small:empty{display:none}
   .person{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:18px}
   .person .who{font-size:24px}
   .person .where{margin-left:auto;color:var(--muted);font-size:15px}
@@ -1557,7 +1565,8 @@ function renderPlaces(){
     b.innerHTML = `<span class="pe"></span><b></b><small></small>`;
     b.querySelector(".pe").textContent = sc.emoji;
     b.querySelector("b").textContent = sc.name;
-    b.querySelector("small").textContent = who.length ? "👥 " + who.join(", ") : "";
+    b.querySelector("small").textContent = who.length ? "👥" + who.length : "";
+    b.title = who.join(", ");
     b.onclick = () => goPlace(id);
     list.appendChild(b);
   }
