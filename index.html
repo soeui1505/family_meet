@@ -105,6 +105,16 @@
   .person .who{font-size:24px}
   .person .where{margin-left:auto;color:var(--muted);font-size:15px}
 
+  #confirmBox{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(40,30,25,.45)}
+  .cbox{width:100%;max-width:320px;background:var(--card);border-radius:22px;padding:22px 18px 16px;box-shadow:0 14px 40px rgba(0,0,0,.25);text-align:center}
+  .ctext{font-size:18px;font-weight:700;line-height:1.5;margin-bottom:18px;white-space:pre-line}
+  .cbtns{display:flex;gap:10px}
+  .cbtns button{flex:1;padding:13px 0;border-radius:14px;font-size:17px;font-weight:700;background:#efe6da;color:var(--ink)}
+  .cbtns #confirmYes{background:var(--accent);color:#fff}
+  .person.tap{cursor:pointer;border-radius:12px;padding-left:6px;padding-right:6px}
+  .person.tap:active{background:#fff1ea}
+  .person .go{color:var(--accent);font-weight:800;font-size:20px;margin-left:4px}
+  .phint{font-size:13px;color:var(--muted);padding:2px 2px 6px}
   #toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:rgba(40,30,25,.88);color:#fff;
     padding:11px 18px;border-radius:22px;font-size:16px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -158,6 +168,19 @@
   .av.swim.act-lie .sprite{bottom:0;clip-path:none}
   #world.night .rlabel{background:rgba(255,255,255,.85)}
   #sceneLayer{position:absolute;inset:0}
+  /* 반려동물 */
+  .pet{position:absolute;width:0;height:0;pointer-events:none}
+  .pet .hop{position:absolute;left:-15px;bottom:-3px;width:30px;height:30px}
+  .pet .face{font-size:28px;line-height:30px;text-align:center;transition:transform .15s;
+    filter:drop-shadow(1.4px 0 0 #fff) drop-shadow(-1.4px 0 0 #fff) drop-shadow(0 1.4px 0 #fff) drop-shadow(0 -1.4px 0 #fff) drop-shadow(0 3px 3px rgba(40,25,15,.35))}
+  .pet.right .face{transform:scaleX(-1)}
+  .pet.walk .hop{animation:petHop .22s infinite alternate ease-in-out}
+  .pet.dance .hop{animation:petHop .18s infinite alternate ease-in-out}
+  .pet.rest .hop{transform:scale(.92,.85);transform-origin:50% 100%}
+  .pet.swim .hop{clip-path:inset(-20% -20% 40% -20%);bottom:-14px}
+  .pet .heart{position:absolute;left:-6px;bottom:22px;font-size:12px;opacity:0}
+  .pet.dance .heart,.pet.rest .heart{animation:notes 1.8s infinite}
+  @keyframes petHop{from{transform:translateY(0)}to{transform:translateY(-4px)}}
   .av .zz{position:absolute;left:4px;bottom:calc(var(--h) * .35);font-size:16px;opacity:0}
   .av.act-lie .zz{animation:zz 2s infinite}
   @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
@@ -226,6 +249,8 @@
     <div class="swatches" id="swatches"></div>
     <div class="field-label">꾸미기</div>
     <div class="chips" id="accs"></div>
+    <div class="field-label">함께 다닐 반려동물</div>
+    <div class="chips" id="pets"></div>
     <button id="enter" disabled>입장하기</button>
     <div id="joinNotice" class="notice" hidden></div>
   </div>
@@ -267,9 +292,15 @@
     <div class="list places" id="placeList"></div>
   </aside>
   <aside class="panel" id="peoplePanel" hidden>
-    <header><span>👨‍👩‍👦 지금 집에 있는 가족</span><button data-close="peoplePanel" aria-label="닫기">✕</button></header>
+    <header><span>👨‍👩‍👦 지금 접속한 가족</span><button data-close="peoplePanel" aria-label="닫기">✕</button></header>
     <div class="list" id="peopleList"></div>
   </aside>
+  <div id="confirmBox" hidden>
+    <div class="cbox">
+      <div class="ctext" id="confirmText"></div>
+      <div class="cbtns"><button id="confirmNo">취소</button><button id="confirmYes">이동하기</button></div>
+    </div>
+  </div>
   <div id="toast"></div>
 </div>
 
@@ -324,6 +355,9 @@ function tagTextColor(hex){
   return (0.299*r + 0.587*g + 0.114*b) > 170 ? "#2b2118" : "#ffffff";
 }
 const safeAcc = a => (typeof a === "string" && Object.prototype.hasOwnProperty.call(ACCS, a)) ? a : "none";
+// 함께 다니는 반려동물
+const PETS = { none:{label:"없음", e:""}, dog:{label:"🐕 강아지", e:"🐕"}, poodle:{label:"🐩 푸들", e:"🐩"}, puppy:{label:"🐶 아기 강아지", e:"🐶"}, cat:{label:"🐈 고양이", e:"🐈"} };
+const safePet = a => (typeof a === "string" && Object.prototype.hasOwnProperty.call(PETS, a)) ? a : "none";
 
 function avatarSVG(type, opt = {}){
   const color = safeColor(opt.color, type), acc = safeAcc(opt.acc);
@@ -752,7 +786,7 @@ const SCENES = {
       box(240,460,140,40,{background:"repeating-linear-gradient(90deg,#ffb3b3 0 12px,#fff 12px 24px)",borderRadius:"6px"}); emo(375,450,"🧺",22);
       for (const [x,y,s] of [[30,40,44],[380,40,44],[370,280,40],[30,250,40],[380,520,40],[100,620,36],[330,620,36],[110,130,36],[300,130,36]]) emo(x,y,"🌳",s);
       flowers([[60,180],[80,190],[320,190],[340,180],[260,560],[280,570],[120,580]]);
-      emo(330,370,"🚲",26); emo(70,330,"🪁",24); emo(240,580,"🐕",22); emo(150,200,"🐿️",18);
+      emo(330,370,"🚲",26); emo(70,330,"🪁",24); emo(150,200,"🐿️",18);
     },
   },
 };
@@ -896,7 +930,40 @@ class Avatar{
     clearTimeout(this._bt);
     this._bt = setTimeout(()=>this.bubble.classList.remove("show"), 7000);
   }
-  remove(){ this.root.remove(); }
+  remove(){ this.root.remove(); if (this.petEl) this.petEl.remove(); }
+  /* 반려동물: 주인 뒤를 졸졸 따라다녀요 (위치는 각자 화면에서 계산) */
+  setPet(kind, x, y){
+    kind = safePet(kind);
+    if (this.petKind === kind) return;
+    this.petKind = kind;
+    if (!this.petEl){
+      this.petEl = document.createElement("div"); this.petEl.className = "pet";
+      this.petEl.innerHTML = `<div class="hop"><div class="face"></div></div><div class="heart">💗</div>`;
+      avLayer.appendChild(this.petEl);
+    }
+    this.petEl.querySelector(".face").textContent = PETS[kind].e;
+    this.petEl.hidden = kind === "none";
+    if (x != null){ this.px = x - 26; this.py = y + 4; }
+  }
+  tickPet(dt, x, y, dir, walking, act, visible){
+    if (!this.petEl || this.petKind === "none") return;
+    if (this.petEl.hidden !== !visible) this.petEl.hidden = !visible;
+    if (!visible) return;
+    if (this.px == null){ this.px = x - 26; this.py = y + 4; }
+    const tx = x - dir * 28, ty = y + 6;                 // 주인 뒤쪽 발치
+    const dx = tx - this.px, dy = ty - this.py, d = Math.hypot(dx, dy);
+    let moving = false;
+    if (d > 260){ this.px = tx; this.py = ty; }
+    else if (d > 4){ const sp = Math.max(90, d * 3.2) * dt; if (sp >= d){ this.px = tx; this.py = ty; } else { this.px += dx/d*sp; this.py += dy/d*sp; } moving = true;
+      if (Math.abs(dx) > 1.5) this.pdir = dx > 0 ? 1 : -1; }
+    const c = this.petEl.classList;
+    c.toggle("walk", moving); c.toggle("right", (this.pdir || dir) > 0);
+    c.toggle("dance", !walking && !moving && act === "dance");
+    c.toggle("rest", !walking && !moving && (act === "sit" || act === "lie"));
+    c.toggle("swim", inWater(this.px, this.py));
+    this.petEl.style.left = px(this.px); this.petEl.style.top = px(this.py);
+    this.petEl.style.zIndex = 100 + Math.round(this.py);
+  }
 }
 
 /* ---------- 네트워크: Firebase ---------- */
@@ -1035,6 +1102,13 @@ for (const [a, label] of Object.entries(ACCS)){
   b.onclick = () => { myAcc = a; refreshPreviews(); };
   $("accs").appendChild(b);
 }
+let myPet = safePet(store.get("fh_pet"));
+for (const [k, pt] of Object.entries(PETS)){
+  const b = document.createElement("button"); b.className = "chip pchip"; b.dataset.p = k; b.textContent = pt.label;
+  b.onclick = () => { myPet = k; document.querySelectorAll(".pchip").forEach(x => x.classList.toggle("on", x.dataset.p === myPet)); };
+  $("pets").appendChild(b);
+}
+document.querySelectorAll(".pchip").forEach(x => x.classList.toggle("on", x.dataset.p === myPet));
 refreshPreviews();
 function validate(){ $("enter").disabled = !(chosen && $("nick").value.trim()); }
 $("nick").addEventListener("input", validate); validate();
@@ -1057,7 +1131,7 @@ async function enterHome(resume){
   const name = $("nick").value.trim().slice(0,8);
   if (!name || !chosen) return;
   store.set("fh_name", name); store.set("fh_avatar", chosen);
-  if (myColor) store.set("fh_color", myColor); store.set("fh_acc", myAcc);
+  if (myColor) store.set("fh_color", myColor); store.set("fh_acc", myAcc); store.set("fh_pet", myPet);
   if (!resume) store.set("fh_pos", "");          // 새로 입장하면 정원에서 시작
   $("enter").disabled = true; $("enter").textContent = "들어가는 중…";
   try{
@@ -1106,9 +1180,9 @@ function startGame(name, type, resume){
   if (sp && !pointFree(sp.x, sp.y) && !inWater(sp.x, sp.y)) sp = null;
   if (sp){ sx = sp.x; sy = sp.y; dir = sp.dir === -1 ? -1 : 1; if (sp.act === "sit" || sp.act === "lie") act = sp.act; }
   const look = lookOf(type);
-  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, place, x:sx, y:sy, dir, act, path:[], moving:false, room:"" };
+  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, pet:myPet, place, x:sx, y:sy, dir, act, path:[], moving:false, room:"" };
   setActBtn(act);
-  myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y);
+  myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y); myAv.setPet(me.pet, me.x, me.y);
   net.join(snapshot()).catch(e => { console.error(e); toast("연결에 문제가 있어요. 설정을 확인해 주세요"); });
   net.onPlayers(onAdd, onChange, onRemove);
   joinTime = net.now();
@@ -1121,7 +1195,7 @@ function startGame(name, type, resume){
 }
 
 function snapshot(){
-  return { away:false, place:me.place, name:me.name, avatar:me.avatar, color:me.color, acc:me.acc, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act, walk:me.moving };
+  return { away:false, place:me.place, pet:me.pet, name:me.name, avatar:me.avatar, color:me.color, acc:me.acc, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act, walk:me.moving };
 }
 
 /* ---------- 접속 알림 (진동 · 띵동 소리 · 휴대폰 알림) ---------- */
@@ -1389,14 +1463,46 @@ function renderPlaces(){
   }
 }
 $("roomName").onclick = () => { const open = $("placePanel").hidden; closePanels(); closeTalk(); if (open){ renderPlaces(); $("placePanel").hidden = false; } };
-function goPlace(id){
+function askConfirm(text, yes = "이동하기"){
+  return new Promise(res => {
+    $("confirmText").textContent = text; $("confirmYes").textContent = yes; $("confirmBox").hidden = false;
+    const done = v => { $("confirmBox").hidden = true; $("confirmYes").onclick = $("confirmNo").onclick = $("confirmBox").onclick = null; res(v); };
+    $("confirmYes").onclick = e => { e.stopPropagation(); done(true); };
+    $("confirmNo").onclick = e => { e.stopPropagation(); done(false); };
+    $("confirmBox").onclick = e => { if (e.target === $("confirmBox")) done(false); };
+  });
+}
+// (x,y) 근처에서 걸어갈 수 있는 자리 찾기
+function nearFree(x, y){
+  for (const [ox, oy] of [[-30,6],[30,6],[0,26],[-24,-18],[24,-18],[-50,10],[50,10],[0,46]]){
+    const nx = x + ox, ny = y + oy;
+    if (nx > 10 && nx < W-10 && ny > 10 && ny < H-10 && (pointFree(nx, ny) || inWater(nx, ny))) return [nx, ny];
+  }
+  return null;
+}
+// 가족 목록에서 누르면: 그 가족이 있는 곳으로 갈지 물어봐요
+async function goToFamily(uid){
+  const p = players[uid]; if (!p) return;
+  const d = p.data, name = d.name || "가족", pl = placeOf(d), sc = SCENES[pl];
+  if (pl === me.place){
+    if (!(await askConfirm(`${name}님 옆으로 갈까요?`, "가기"))) return;
+    closePanels();
+    const t = nearFree(d.x, d.y) || [d.x, d.y];
+    const path = findPath(me.x, me.y, t[0], t[1]);
+    if (path.length){ me.path = path; me.act = "idle"; setActBtn("idle"); me.moving = true; updateTalkBtn(); sendNow(); }
+    return;
+  }
+  if (!(await askConfirm(`${name}님이 있는\n${sc.emoji} ${ro(sc.name)} 이동할까요?`))) return;
+  goPlace(pl, d.x, d.y);
+}
+function goPlace(id, nearX, nearY){
   closePanels();
   if (!SCENES[id] || id === me.place) return;
   S = SCENES[id]; me.place = id;
   me.path = []; me.moving = false; me.act = "idle"; setActBtn("idle"); updateTalkBtn();
   drawScene(); buildGrid();
-  [me.x, me.y] = spawnPoint();
-  myAv.setPos(me.x, me.y);
+  [me.x, me.y] = (nearX != null && nearFree(nearX, nearY)) || spawnPoint();
+  myAv.setPos(me.x, me.y); myAv.px = null;
   for (const uid in players){ const p = players[uid]; p.dx = p.data.x; p.dy = p.data.y; }
   me.room = ""; updateRoom(); sendNow(); updatePeople();
   const here = Object.values(players).filter(p => !isGone(p.data) && placeOf(p.data) === id).map(p => p.data.name);
@@ -1407,22 +1513,29 @@ $("btnLog").onclick = () => {
   $("logPanel").hidden = !open;
   if (open){ unread = 0; $("unread").hidden = true; const l=$("logList"); l.scrollTop = l.scrollHeight; }
 };
-$("btnPeople").onclick = () => { const open = $("peoplePanel").hidden; closePanels(); closeTalk(); $("peoplePanel").hidden = !open; updatePeople(); };
+$("btnPeople").onclick = () => { const open = $("peoplePanel").hidden; closePanels(); closeTalk(); $("peoplePanel").hidden = !open; updatePeople._sig = ""; updatePeople(); };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dataset.close).hidden = true);
 
 function updatePeople(){
   if (!me) return;
-  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y, place:me.place}, ...Object.values(players).filter(p=>!isGone(p.data)).map(p=>({name:p.data.name, avatar:p.data.avatar, x:p.data.x, y:p.data.y, place:placeOf(p.data), away:isAway(p.data)}))];
+  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y, place:me.place}, ...Object.entries(players).filter(([,p])=>!isGone(p.data)).map(([uid,p])=>({uid, name:p.data.name, avatar:p.data.avatar, x:p.data.x, y:p.data.y, place:placeOf(p.data), away:isAway(p.data)}))];
   $("peopleCount").textContent = all.length;
   if ($("peoplePanel").hidden) return;
+  // 내용이 바뀌었을 때만 다시 그려요 (누르는 도중에 목록이 바뀌지 않게)
+  const sig = all.map(p => [p.uid, p.name, p.place, roomAt(p.x, p.y, SCENES[p.place] || SCENES.home).name, p.away].join("|")).join("/");
+  if (sig === updatePeople._sig && $("peopleList").children.length) return;
+  updatePeople._sig = sig;
   const list = $("peopleList"); list.textContent = "";
+  if (all.length > 1){ const h = document.createElement("div"); h.className = "phint"; h.textContent = "가족 이름을 누르면 그 자리로 갈 수 있어요"; list.appendChild(h); }
   for (const p of all){
-    const row = document.createElement("div"); row.className = "person";
+    const row = document.createElement(p.uid ? "button" : "div"); row.className = "person" + (p.uid ? " tap" : "");
+    if (p.uid){ row.style.width = "100%"; row.onclick = () => goToFamily(p.uid); }
     row.innerHTML = `<span class="who"></span><b></b><span class="where"></span>`;
     row.querySelector(".who").textContent = (AVATARS[p.avatar]||AVATARS.dad).emoji;
     row.querySelector("b").textContent = p.name || "가족";
     const sc = SCENES[p.place] || SCENES.home, rn = roomAt(p.x, p.y, sc).name;
     row.querySelector(".where").textContent = `${sc.emoji} ${rn === sc.name ? sc.name : sc.name + " · " + rn}` + (p.away ? " · 💤" : "");
+    if (p.uid){ const g = document.createElement("span"); g.className = "go"; g.textContent = "›"; row.appendChild(g); }
     list.appendChild(row);
   }
 }
@@ -1460,6 +1573,7 @@ function loop(t){
   myAv.setPos(me.x, me.y);
   myAv.setState(me.moving, me.act, me.dir);
   myAv.setSwim(inWater(me.x, me.y));
+  myAv.tickPet(dt, me.x, me.y, me.dir, me.moving, me.act, true);
   // 다른 가족: 받은 위치로 부드럽게 따라가기
   for (const uid in players){
     const p = players[uid], d = p.data;
@@ -1474,7 +1588,9 @@ function loop(t){
     }
     walking = walking || (d.walk && dist > 0.5);
     const vis = placeOf(d) === me.place && !isGone(d);
-    if (p._vis !== vis){ p._vis = vis; p.av.root.hidden = !vis; if (vis){ p.dx = d.x; p.dy = d.y; } }
+    if (p._vis !== vis){ p._vis = vis; p.av.root.hidden = !vis; if (vis){ p.dx = d.x; p.dy = d.y; p.av.px = null; } }
+    p.av.setPet(d.pet);
+    p.av.tickPet(dt, p.dx, p.dy, d.dir || 1, walking, d.act || "idle", vis);
     if (!vis) continue;
     p.av.setPos(p.dx, p.dy);
     p.av.setState(walking, d.act || "idle", d.dir || 1);
