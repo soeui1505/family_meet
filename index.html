@@ -574,7 +574,12 @@ async function makeFirebaseNet(){
   return {
     mode:"firebase", uid,
     now: () => Date.now() + offset,
-    join(state){ current = {...state}; return F.onDisconnect(meRef).remove().then(()=>F.set(meRef, {...current, ts:F.serverTimestamp()})); },
+    join(state){
+      current = {...state};
+      // 새로고침 직후 예전 연결의 '나감' 처리가 늦게 도착해 내 정보가 지워지면 다시 적어 둬요
+      F.onValue(meRef, s => { if (!s.exists() && current) F.set(meRef, {...current, ts:F.serverTimestamp()}).catch(console.warn); });
+      return F.onDisconnect(meRef).remove().then(()=>F.set(meRef, {...current, ts:F.serverTimestamp()}));
+    },
     update(patch){ if (!current) return; Object.assign(current, patch); F.update(meRef, {...patch, ts:F.serverTimestamp()}).catch(console.warn); },
     async leave(){ current = null; await F.onDisconnect(meRef).cancel(); await F.remove(meRef); },
     onPlayers(add, change, remove){
@@ -672,25 +677,44 @@ const players = {};   // uid -> {av, data, dx, dy}
 const toastEl = $("toast");
 function toast(t){ toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove("show"), 2000); }
 
-$("enter").onclick = async () => {
+$("enter").onclick = () => enterHome(false);
+
+async function enterHome(resume){
   const name = $("nick").value.trim().slice(0,8);
   if (!name || !chosen) return;
   store.set("fh_name", name); store.set("fh_avatar", chosen);
   if (myColor) store.set("fh_color", myColor); store.set("fh_acc", myAcc);
+  if (!resume) store.set("fh_pos", "");          // 새로 입장하면 정원에서 시작
   $("enter").disabled = true; $("enter").textContent = "들어가는 중…";
   try{
     net = FIREBASE_CONFIG ? await makeFirebaseNet() : makeDemoNet();
   }catch(e){
     console.error(e);
+    store.set("fh_in", "");
+    $("join").hidden = false;
     $("joinNotice").hidden = false; $("joinNotice").classList.add("err");
-    $("joinNotice").textContent = "연결하지 못했어요. Firebase 설정(익명 로그인 사용, 데이터베이스 주소, 보안 규칙)을 확인해 주세요. (" + (e.code || e.message) + ")";
+    $("joinNotice").textContent = "연결하지 못했어요. 인터넷 연결이나 Firebase 설정(익명 로그인 사용, 데이터베이스 주소, 보안 규칙)을 확인해 주세요. (" + (e.code || e.message) + ")";
     $("enter").disabled = false; $("enter").textContent = "다시 시도";
     return;
   }
-  startGame(name, chosen);
-};
+  store.set("fh_in", "1");                       // 새로고침하면 바로 다시 들어오도록 기억
+  startGame(name, chosen, resume);
+}
 
-function startGame(name, type){
+// 새로고침: 집 안에 있던 중이면 입장 화면을 건너뛰고 그 자리로 바로 들어가요
+if (store.get("fh_in") === "1" && chosen && $("nick").value.trim()){
+  $("join").hidden = true;
+  setTimeout(() => enterHome(true), 0);   // 아래 코드가 모두 준비된 다음에 실행
+}
+
+function savedPos(){
+  try{
+    const p = JSON.parse(store.get("fh_pos") || "null");
+    if (p && typeof p.x === "number" && typeof p.y === "number" && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H && pointFree(p.x, p.y)) return p;
+  }catch(e){}
+  return null;
+}
+function startGame(name, type, resume){
   $("join").hidden = true; $("game").hidden = false;
   drawWorld(); buildGrid(); fit();
   // 들어오는 자리를 정원 여기저기로 나눠서 서로 겹치지 않게 해요
@@ -698,8 +722,12 @@ function startGame(name, type){
   const [bx, by] = SPAWNS[Math.floor(Math.random()*SPAWNS.length)];
   let sx = bx + (Math.random()*16-8), sy = by + (Math.random()*10-5);
   if (!pointFree(sx, sy)){ sx = bx; sy = by; }
+  let act = "idle", dir = 1;
+  const sp = resume ? savedPos() : null;
+  if (sp){ sx = sp.x; sy = sp.y; dir = sp.dir === -1 ? -1 : 1; if (sp.act === "sit" || sp.act === "lie") act = sp.act; }
   const look = lookOf(type);
-  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, x:sx, y:sy, dir:1, act:"idle", path:[], moving:false, room:"garden" };
+  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, x:sx, y:sy, dir, act, path:[], moving:false, room:"garden" };
+  setActBtn(act);
   myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y);
   net.join(snapshot()).catch(e => { console.error(e); toast("연결에 문제가 있어요. 설정을 확인해 주세요"); });
   net.onPlayers(onAdd, onChange, onRemove);
@@ -708,7 +736,7 @@ function startGame(name, type){
   updateRoom(); updatePeople(); updateTalkBtn();
   requestAnimationFrame(loop);
   setInterval(()=>net.update({ act: me.act }), 30000); // 접속 유지 신호
-  toast(`${name}님, 어서 오세요! 화면을 눌러 이동해요`);
+  toast(sp ? `${name}님, 다시 왔어요!` : `${name}님, 어서 오세요! 화면을 눌러 이동해요`);
 }
 
 function snapshot(){
@@ -840,6 +868,7 @@ function addLog(m){
 }
 $("btnExit").onclick = async () => {
   if (!confirm("집에서 나가서 캐릭터를 다시 고를까요?")) return;
+  store.set("fh_in", ""); store.set("fh_pos", "");
   try { await net.leave(); } catch(e) { console.warn(e); }
   location.reload();
 };
@@ -877,7 +906,10 @@ function updateRoom(){
 
 /* ---------- 보내기 (너무 자주 보내지 않게) ---------- */
 let lastSent = 0;
-function sendNow(){ lastSent = performance.now(); net.update(snapshot()); }
+function sendNow(){
+  lastSent = performance.now(); net.update(snapshot());
+  store.set("fh_pos", JSON.stringify({ x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act }));
+}
 function sendThrottled(){ if (performance.now() - lastSent > 180) sendNow(); }
 
 /* ---------- 매 프레임 ---------- */
