@@ -1023,9 +1023,11 @@ async function makeFirebaseNet(){
   // '들어왔어요' 기록은 페이지를 연 뒤 처음 한 번만 남겨요.
   function setupPresence(){
     if (!current) return Promise.resolve();
-    return F.onDisconnect(meRef).update({ away:true, ts:F.serverTimestamp() })
-      .then(() => F.set(meRef, {...current, away:false, ts:F.serverTimestamp()}))
-      .then(() => { if (!announced){ announced = true; return F.push(chatRef, sysMsg("join")); } });
+    // 순서 중요: 내 정보를 먼저 적어야 '자리 비움' 예약이 보안 규칙을 통과해요
+    const announce = () => { if (!announced && current){ announced = true; return F.push(chatRef, sysMsg("join")).catch(console.warn); } };
+    return F.set(meRef, {...current, away:false, ts:F.serverTimestamp()})
+      .then(() => F.onDisconnect(meRef).update({ away:true, ts:F.serverTimestamp() }).catch(console.warn))
+      .then(announce, e => { console.warn(e); return announce(); });
   }
   F.onValue(F.ref(db, ".info/serverTimeOffset"), s => offset = s.val() || 0);
   F.onValue(F.ref(db, ".info/connected"), s => {
@@ -1263,7 +1265,7 @@ function startGame(name, type, resume, startPlace){
   joinTime = net.now();
   // 대화 기록은 '내가 들어온 때'부터 보여요 (새로고침해도 그대로, 나갔다 오면 새로 시작)
   const since = Number(store.get("fh_since"));
-  chatSince = (resume && since > 0) ? since : joinTime - 3000;
+  chatSince = resume ? (since > 0 ? since : joinTime - 30*60*1000) : joinTime - 3000;   // 기록이 없으면 최근 30분
   store.set("fh_since", String(chatSince));
   net.onChat(onChat);
   updateRoom(); updatePeople(); updateTalkBtn();
