@@ -134,6 +134,8 @@
     box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:0;transition:.2s;word-break:break-word;white-space:pre-wrap}
   .av .bubble::after{content:"";position:absolute;left:calc(50% - var(--bx,0px));bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
   .av .bubble.show{opacity:1;transform:translateX(calc(-50% + var(--bx,0px))) scale(1)}
+  .av.away .sprite{opacity:.45;filter:grayscale(.5)}
+  .av.away .tag::after{content:" 💤"}
   .av .zz{position:absolute;left:4px;bottom:calc(var(--h) * .35);font-size:16px;opacity:0}
   .av.act-lie .zz{animation:zz 2s infinite}
   @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
@@ -851,10 +853,13 @@ $("btnBell").onclick = async () => {
       : "소리·진동으로 알려 드려요");
 };
 
+const isAway = d => !!(d && d.ts && net.now() - d.ts > 75000);
+// 다시 이 화면으로 돌아오면 바로 '나 여기 있어요' 신호를 보내요
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me && net) sendNow(); });
+
 /* 다른 가족 */
 function onAdd(uid, d){
   if (uid === me.uid || !d || !AVATARS[d.avatar]) return;
-  if (d.ts && net.now() - d.ts > 120000) return; // 오래된 접속 기록은 무시
   if (players[uid]) return onChange(uid, d);
   const av = new Avatar(d.avatar, d.name || "가족", false, d);
   players[uid] = { av, data:d, dx:d.x, dy:d.y };
@@ -1027,7 +1032,7 @@ document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dat
 
 function updatePeople(){
   if (!me) return;
-  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y}, ...Object.values(players).map(p=>({name:p.data.name, avatar:p.data.avatar, x:p.dx, y:p.dy}))];
+  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y}, ...Object.values(players).map(p=>({name:p.data.name, avatar:p.data.avatar, x:p.dx, y:p.dy, away:isAway(p.data)}))];
   $("peopleCount").textContent = all.length;
   if ($("peoplePanel").hidden) return;
   const list = $("peopleList"); list.textContent = "";
@@ -1036,7 +1041,7 @@ function updatePeople(){
     row.innerHTML = `<span class="who"></span><b></b><span class="where"></span>`;
     row.querySelector(".who").textContent = (AVATARS[p.avatar]||AVATARS.dad).emoji;
     row.querySelector("b").textContent = p.name || "가족";
-    row.querySelector(".where").textContent = "📍 " + roomAt(p.x, p.y).name;
+    row.querySelector(".where").textContent = "📍 " + roomAt(p.x, p.y).name + (p.away ? " · 💤 자리 비움" : "");
     list.appendChild(row);
   }
 }
@@ -1089,7 +1094,12 @@ function loop(t){
     p.av.setPos(p.dx, p.dy);
     p.av.setState(walking, d.act || "idle", d.dir || 1);
   }
-  if ((peopleTick += dt) > 1){ peopleTick = 0; if (!$("peoplePanel").hidden) updatePeople(); }
+  if ((peopleTick += dt) > 1){
+    peopleTick = 0;
+    // 한동안 소식이 없는 가족(휴대폰 화면 꺼짐 등)은 흐리게 + 💤 로 보여 줘요
+    for (const uid in players){ const p = players[uid]; p.av.root.classList.toggle("away", isAway(p.data)); }
+    if (!$("peoplePanel").hidden) updatePeople();
+  }
   requestAnimationFrame(loop);
 }
 </script>
