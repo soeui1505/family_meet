@@ -50,9 +50,9 @@
 
   /* ---------- 게임 화면 ---------- */
   #game{position:fixed;inset:0;display:flex;flex-direction:column}
-  #top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 12px 8px}
-  #roomName{flex:1;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pill{position:relative;display:flex;align-items:center;gap:4px;height:38px;padding:0 12px;border-radius:19px;background:var(--card);
+  #top{flex:none;display:flex;align-items:center;gap:6px;padding:calc(8px + var(--safe-t)) 12px 8px}
+  #roomName{flex:1;font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{position:relative;display:flex;align-items:center;gap:4px;height:40px;padding:0 11px;font-size:18px !important;border-radius:19px;background:var(--card);
     box-shadow:0 2px 6px rgba(80,50,20,.1);font-weight:700;font-size:15px}
   #unread{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;
     display:flex;align-items:center;justify-content:center}
@@ -60,8 +60,8 @@
   #world{position:absolute;left:0;top:0;width:400px;height:650px;transform-origin:0 0}
   #actions{flex:none;display:flex;justify-content:space-around;gap:4px;padding:6px 6px calc(8px + var(--safe-b));background:var(--card);
     box-shadow:0 -2px 10px rgba(80,50,20,.08)}
-  #actions button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;font-size:22px;line-height:1}
-  #actions button span{font-size:11.5px;font-weight:600;color:var(--muted)}
+  #actions button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:14px;font-size:26px;line-height:1}
+  #actions button span{font-size:13px;font-weight:700;color:var(--muted)}
   #actions button.on{background:#ffe9df}
   #actions button.on span{color:var(--accent)}
   #actions button.talk{background:#eaf1ff}
@@ -72,32 +72,34 @@
   #talkSheet{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + var(--safe-b));background:var(--card);
     box-shadow:0 -4px 16px rgba(80,50,20,.15);z-index:50}
   #talkSheet form{display:flex;gap:8px;align-items:center}
-  #talkInput{flex:1;min-width:0;padding:12px 14px;border-radius:22px;border:2px solid var(--line);background:#fff;font-size:16px;outline:none}
+  #talkInput{flex:1;min-width:0;padding:13px 15px;border-radius:24px;border:2px solid var(--line);background:#fff;font-size:18px;outline:none}
   #talkInput:focus{border-color:var(--accent2)}
-  #talkSend{padding:12px 16px;border-radius:22px;background:var(--accent2);color:#fff;font-weight:700}
+  #talkSend{padding:13px 18px;border-radius:24px;background:var(--accent2);color:#fff;font-weight:700;font-size:17px}
   #talkClose{width:40px;height:40px;border-radius:20px;font-size:18px;color:var(--muted)}
 
   /* 패널 (대화창 / 가족 목록) */
   .panel{position:fixed;left:10px;right:10px;top:calc(56px + var(--safe-t));max-height:62%;display:flex;flex-direction:column;background:var(--card);
     border-radius:20px;box-shadow:0 10px 30px rgba(80,50,20,.22);z-index:40;overflow:hidden}
-  .panel header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+  .panel header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:18px}
   .panel header button{font-size:18px;width:32px;height:32px;color:var(--muted)}
   .panel .list{overflow-y:auto;padding:8px 12px 12px;-webkit-overflow-scrolling:touch}
   .panel .empty{color:var(--muted);text-align:center;padding:20px 0;font-size:14px}
   .msg{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
-  .msg .who{flex:none;font-size:20px;line-height:1.2}
+  .msg .who{flex:none;font-size:26px;line-height:1.2}
   .msg .body{flex:1;min-width:0}
-  .msg .meta{font-size:12px;color:var(--muted)}
+  .msg .meta{font-size:14px;color:var(--muted)}
   .msg .meta b{color:var(--ink);margin-right:6px}
-  .msg .text{display:inline-block;margin-top:2px;background:#fff;border-radius:4px 14px 14px 14px;padding:7px 11px;font-size:15px;line-height:1.4;
+  .msg .text{display:inline-block;margin-top:2px;background:#fff;border-radius:4px 14px 14px 14px;padding:9px 13px;font-size:18px;line-height:1.45;
     word-break:break-word;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
   .msg.mine .text{background:#eaf1ff}
-  .person{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:15px}
+  .sysmsg{margin:8px auto;width:fit-content;max-width:100%;padding:5px 12px;border-radius:12px;background:#f1e9dd;color:#7a6656;font-size:14px;text-align:center}
+  .sysmsg.leave{background:#ece9e6;color:#8a8580}
+  .person{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:18px}
   .person .who{font-size:24px}
-  .person .where{margin-left:auto;color:var(--muted);font-size:13px}
+  .person .where{margin-left:auto;color:var(--muted);font-size:15px}
 
   #toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(10px);background:rgba(40,30,25,.88);color:#fff;
-    padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
+    padding:11px 18px;border-radius:22px;font-size:16px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* ---------- 집 지도 ---------- */
@@ -111,7 +113,7 @@
   .f-grass{background:#a9d98b radial-gradient(circle at 30% 40%,#97cd77 2px,transparent 2.5px) 0 0/14px 14px}
   .wall{position:absolute;background:#7d6352;border-radius:3px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
   .door{position:absolute;background:#c79a6b;border-radius:2px;opacity:.55}
-  .rlabel{position:absolute;padding:2px 7px;border-radius:9px;background:rgba(255,255,255,.75);font-size:11px;font-weight:700;color:#6b5646;pointer-events:none}
+  .rlabel{position:absolute;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.8);font-size:13px;font-weight:700;color:#6b5646;pointer-events:none}
   .fx{position:absolute;pointer-events:none}
   .emoji{position:absolute;pointer-events:none;line-height:1;transform:translate(-50%,-50%)}
   .tapmark{position:absolute;width:22px;height:12px;margin:-6px 0 0 -11px;border:2px solid rgba(224,121,91,.9);border-radius:50%;
@@ -120,19 +122,19 @@
 
   /* ---------- 아바타 ---------- */
   .av{position:absolute;width:0;height:0;pointer-events:none}
-  .av .shadow{position:absolute;left:calc(var(--w) * -0.32);top:-4px;width:calc(var(--w) * .64);height:8px;border-radius:50%;background:rgba(60,40,20,.18)}
+  .av .shadow{position:absolute;left:calc(var(--w) * -0.32);top:-5px;width:calc(var(--w) * .64);height:10px;border-radius:50%;background:rgba(60,40,20,.18)}
   .av .sprite{position:absolute;left:calc(var(--w) / -2);bottom:0;width:var(--w);height:var(--h);transition:transform .2s}
   .av .sprite svg{width:100%;height:100%;display:block;overflow:visible;transition:transform .15s}
   .av.face-left .sprite svg{transform:scaleX(-1)}
-  .av .tag{position:absolute;top:5px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;
-    padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.85);color:#5a4a3e}
-  .av.me .tag{background:var(--accent);color:#fff}
-  .av .bubble{position:absolute;left:0;bottom:calc(var(--h) + 10px);transform:translateX(-50%) scale(.8);transform-origin:50% 100%;
-    width:max-content;max-width:150px;background:#fff;color:#333;font-size:11.5px;line-height:1.35;padding:5px 9px;border-radius:12px;
+  .av .tag{position:absolute;top:5px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:800;
+    padding:2px 9px;border-radius:10px;background:#5b5f73;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .av.me .tag{box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.35)}
+  .av .bubble{position:absolute;left:0;bottom:calc(var(--h) + 10px);transform:translateX(calc(-50% + var(--bx,0px))) scale(.8);transform-origin:50% 100%;
+    width:max-content;max-width:210px;background:#fff;color:#222;font-size:16px;font-weight:600;line-height:1.35;padding:7px 12px;border-radius:14px;
     box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:0;transition:.2s;word-break:break-word;white-space:pre-wrap}
-  .av .bubble::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
-  .av .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
-  .av .zz{position:absolute;left:4px;bottom:calc(var(--h) * .35);font-size:12px;opacity:0}
+  .av .bubble::after{content:"";position:absolute;left:calc(50% - var(--bx,0px));bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+  .av .bubble.show{opacity:1;transform:translateX(calc(-50% + var(--bx,0px))) scale(1)}
+  .av .zz{position:absolute;left:4px;bottom:calc(var(--h) * .35);font-size:16px;opacity:0}
   .av.act-lie .zz{animation:zz 2s infinite}
   @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
 
@@ -179,7 +181,8 @@
   <header id="top">
     <div id="roomName">📍 앞마당 정원</div>
     <button class="pill" id="btnPeople" aria-label="접속한 가족">👨‍👩‍👦 <span id="peopleCount">1</span></button>
-    <button class="pill" id="btnLog" aria-label="대화창">💬 대화<span id="unread" hidden>0</span></button>
+    <button class="pill" id="btnLog" aria-label="대화창">💬<span id="unread" hidden>0</span></button>
+    <button class="pill" id="btnBell" aria-label="접속 알림 켜기/끄기">🔔</button>
     <button class="pill" id="btnExit" aria-label="캐릭터 바꾸기">🚪</button>
   </header>
   <main id="stage"><div id="world"></div></main>
@@ -249,12 +252,17 @@ const AVATARS = {
   boy:  { label:"남자 어린이",       short:"남자 어린이", emoji:"👦", scale:0.76, speed:112 },
   baby: { label:"남자 아기",         short:"남자 아기",  emoji:"👶", scale:0.60, speed:85  },
 };
-const BASE_W = 36, BASE_H = 54;
+const BASE_W = 48, BASE_H = 72;   // 캐릭터 기본 크기
 const COLORS = ["#4f7fd6","#ec7a96","#f5b83d","#3e9a6a","#8e6bd1","#e0614b","#4bb6c9","#5b5f73"];
 const DEFAULT_COLOR = { dad:"#4f7fd6", mom:"#ec7a96", boy:"#f5b83d", baby:"#4bb6c9" };
 const ACCS = { none:"없음", glasses:"👓 안경", cap:"🧢 모자", ribbon:"🎀 리본", crown:"👑 왕관", flower:"🌼 꽃" };
 // 다른 사람이 보낸 값은 그대로 쓰지 않고 확인해서 사용
 const safeColor = (c, type) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : DEFAULT_COLOR[type] || "#4f7fd6";
+// 배경색이 밝으면 글자를 진하게, 어두우면 흰색으로
+function tagTextColor(hex){
+  const n = parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
+  return (0.299*r + 0.587*g + 0.114*b) > 170 ? "#2b2118" : "#ffffff";
+}
 const safeAcc = a => (typeof a === "string" && Object.prototype.hasOwnProperty.call(ACCS, a)) ? a : "none";
 
 function avatarSVG(type, opt = {}){
@@ -525,16 +533,34 @@ class Avatar{
     this.tag = this.root.querySelector(".tag");
     this.bubble = this.root.querySelector(".bubble");
     this.tag.textContent = name;
+    this.paintTag(type, opt || {});
     avLayer.appendChild(this.root);
     this.state = {};
   }
   setName(n){ this.tag.textContent = n; }
+  paintTag(type, opt){
+    const c = safeColor(opt.color, type);
+    this.tag.style.background = c;
+    this.tag.style.color = tagTextColor(c);
+  }
   setLook(type, opt){
     const key = type + safeColor(opt.color, type) + safeAcc(opt.acc);
     if (this._look === key) return; this._look = key;
     this.root.querySelector(".sprite").innerHTML = avatarSVG(type, opt);
+    this.paintTag(type, opt);
   }
-  setPos(x,y){ this.root.style.left=px(x); this.root.style.top=px(y); this.root.style.zIndex = 100 + Math.round(y); }
+  setPos(x,y){
+    this.x = x;
+    this.root.style.left=px(x); this.root.style.top=px(y); this.root.style.zIndex = 100 + Math.round(y);
+    if (this.bubble.classList.contains("show")) this.fitBubble();
+  }
+  // 말풍선이 지도 밖으로 잘리지 않게 옆으로 밀어 줘요 (꼬리는 캐릭터를 계속 가리켜요)
+  fitBubble(){
+    const bw = this.bubble.offsetWidth, x = this.x || 0, left = x - bw/2;
+    const shift = Math.min(W - 4 - bw, Math.max(4, left)) - left;
+    const lim = bw/2 - 12, bx = Math.max(-lim, Math.min(lim, shift));
+    if (bx !== this._bx){ this._bx = bx; this.bubble.style.setProperty("--bx", bx + "px"); }
+  }
   setState(walking, act, dir){
     if (this.state.walking===walking && this.state.act===act && this.state.dir===dir) return;
     this.state = {walking, act, dir};
@@ -546,6 +572,7 @@ class Avatar{
   say(text){
     this.bubble.textContent = text;
     this.bubble.classList.add("show");
+    this.fitBubble();
     clearTimeout(this._bt);
     this._bt = setTimeout(()=>this.bubble.classList.remove("show"), 7000);
   }
@@ -564,12 +591,23 @@ async function makeFirebaseNet(){
   const db = F.getDatabase(app);
   const root = `homes/${HOME_ID}`;
   const meRef = F.ref(db, `${root}/players/${uid}`);
-  let offset = 0, current = null;
+  const chatRef = F.ref(db, `${root}/chat`);
+  let offset = 0, current = null, connected = false, leaveRef = null;
+  const sysMsg = (ev) => ({ uid, name:current.name, avatar:current.avatar, sys:ev,
+    text: `${current.name}님이 ${ev === "join" ? "들어왔어요" : "나갔어요"}`, ts:F.serverTimestamp() });
+  // 연결될 때마다: 나가면 내 정보 지우기 + '나갔어요' 기록을 미리 예약하고, 내 정보와 '들어왔어요' 기록을 남겨요
+  function setupPresence(){
+    if (!current) return Promise.resolve();
+    leaveRef = F.push(chatRef);   // 나갈 때 쓸 자리(키)만 미리 만들어 둬요
+    return F.onDisconnect(meRef).remove()
+      .then(() => F.onDisconnect(leaveRef).set(sysMsg("leave")))
+      .then(() => F.set(meRef, {...current, ts:F.serverTimestamp()}))
+      .then(() => F.push(chatRef, sysMsg("join")));
+  }
   F.onValue(F.ref(db, ".info/serverTimeOffset"), s => offset = s.val() || 0);
   F.onValue(F.ref(db, ".info/connected"), s => {
-    if (s.val() === true && current){
-      F.onDisconnect(meRef).remove().then(()=> F.set(meRef, {...current, ts:F.serverTimestamp()})).catch(console.warn);
-    }
+    connected = s.val() === true;
+    if (connected && current) setupPresence().catch(console.warn);
   });
   return {
     mode:"firebase", uid,
@@ -577,11 +615,17 @@ async function makeFirebaseNet(){
     join(state){
       current = {...state};
       // 새로고침 직후 예전 연결의 '나감' 처리가 늦게 도착해 내 정보가 지워지면 다시 적어 둬요
-      F.onValue(meRef, s => { if (!s.exists() && current) F.set(meRef, {...current, ts:F.serverTimestamp()}).catch(console.warn); });
-      return F.onDisconnect(meRef).remove().then(()=>F.set(meRef, {...current, ts:F.serverTimestamp()}));
+      F.onValue(meRef, s => { if (!s.exists() && current && connected) F.set(meRef, {...current, ts:F.serverTimestamp()}).catch(console.warn); });
+      return connected ? setupPresence() : Promise.resolve();
     },
     update(patch){ if (!current) return; Object.assign(current, patch); F.update(meRef, {...patch, ts:F.serverTimestamp()}).catch(console.warn); },
-    async leave(){ current = null; await F.onDisconnect(meRef).cancel(); await F.remove(meRef); },
+    async leave(){
+      const bye = current ? sysMsg("leave") : null;
+      current = null;
+      await F.onDisconnect(meRef).cancel();
+      if (leaveRef){ await F.onDisconnect(leaveRef).cancel(); if (bye) await F.set(leaveRef, bye); }
+      await F.remove(meRef);
+    },
     onPlayers(add, change, remove){
       const pr = F.ref(db, `${root}/players`);
       F.onChildAdded(pr, s => add(s.key, s.val()));
@@ -614,12 +658,15 @@ function makeDemoNet(){
     if (current) post({t:"state", uid, data:{...current, ts:Date.now()}});
     for (const k in seen) if (Date.now() - seen[k] > 12000){ delete seen[k]; H_.remove && H_.remove(k); }
   }, 4000);
-  addEventListener("pagehide", ()=>post({t:"bye", uid}));
+  const sys = ev => { if (!current) return; const key = Date.now()+"-"+ev+"-"+uid;
+    const msg = { uid, name:current.name, avatar:current.avatar, sys:ev, text:`${current.name}님이 ${ev==="join"?"들어왔어요":"나갔어요"}`, ts:Date.now() };
+    post({t:"chat", key, msg}); H_.chat && H_.chat(key, msg); };
+  addEventListener("pagehide", ()=>{ sys("leave"); post({t:"bye", uid}); });
   return {
     mode:"demo", uid, now: () => Date.now(),
-    join(state){ current = {...state}; post({t:"hello", uid}); post({t:"state", uid, data:{...current, ts:Date.now()}}); return Promise.resolve(); },
+    join(state){ current = {...state}; post({t:"hello", uid}); post({t:"state", uid, data:{...current, ts:Date.now()}}); sys("join"); return Promise.resolve(); },
     update(patch){ if (!current) return; Object.assign(current, patch); post({t:"state", uid, data:{...current, ts:Date.now()}}); },
-    leave(){ current = null; post({t:"bye", uid}); return Promise.resolve(); },
+    leave(){ sys("leave"); current = null; post({t:"bye", uid}); return Promise.resolve(); },
     onPlayers(add, change, remove){ H_.add=add; H_.change=change; H_.remove=remove; },
     sendChat(msg){ const key = Date.now()+"-"+uid; const full={...msg, ts:Date.now()}; post({t:"chat", key, msg:full}); H_.chat && H_.chat(key, full); return Promise.resolve(); },
     onChat(cb){ H_.chat = cb; },
@@ -672,7 +719,7 @@ if (!FIREBASE_CONFIG){
 }
 
 /* ---------- 게임 ---------- */
-let net, me, myAv, scale = 1;
+let net, me, myAv, scale = 1, startedAt = 0;
 const players = {};   // uid -> {av, data, dx, dy}
 const toastEl = $("toast");
 function toast(t){ toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove("show"), 2000); }
@@ -734,6 +781,7 @@ function startGame(name, type, resume){
   joinTime = net.now();
   net.onChat(onChat);
   updateRoom(); updatePeople(); updateTalkBtn();
+  startedAt = performance.now();
   requestAnimationFrame(loop);
   setInterval(()=>net.update({ act: me.act }), 30000); // 접속 유지 신호
   toast(sp ? `${name}님, 다시 왔어요!` : `${name}님, 어서 오세요! 화면을 눌러 이동해요`);
@@ -742,6 +790,66 @@ function startGame(name, type, resume){
 function snapshot(){
   return { name:me.name, avatar:me.avatar, color:me.color, acc:me.acc, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act, walk:me.moving };
 }
+
+/* ---------- 접속 알림 (진동 · 띵동 소리 · 휴대폰 알림) ---------- */
+let alertsOn = store.get("fh_alert") !== "off";
+let audioCtx = null, swReg = null;
+const lastAlert = {};
+function paintBell(){ $("btnBell").textContent = alertsOn ? "🔔" : "🔕"; }
+paintBell();
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(()=>{});
+}
+// 소리는 화면을 한 번 만진 뒤부터 낼 수 있어서, 첫 터치 때 준비해 둬요
+function unlockAudio(){
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }catch(e){}
+}
+addEventListener("pointerdown", unlockAudio, { passive:true });
+function dingDong(){
+  if (!audioCtx) return;
+  try{
+    const t0 = audioCtx.currentTime;
+    [[880, 0], [659, 0.28]].forEach(([f, dt]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0+dt);
+      g.gain.exponentialRampToValueAtTime(0.35, t0+dt+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+dt+0.6);
+      o.connect(g).connect(audioCtx.destination); o.start(t0+dt); o.stop(t0+dt+0.65);
+    });
+  }catch(e){}
+}
+function phoneNotify(title, body, tag){
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const opt = { body, tag, renotify:true, icon:undefined };
+  if (swReg && swReg.showNotification) swReg.showNotification(title, opt).catch(()=>{});
+  else { try{ new Notification(title, opt); }catch(e){} }
+}
+function joinAlert(uid, name){
+  if (!alertsOn) return;
+  if (performance.now() - (startedAt || 0) < 4000) return;           // 내가 들어올 때 이미 있던 가족은 알리지 않아요
+  if (lastAlert[uid] && Date.now() - lastAlert[uid] < 120000) return; // 잠깐 끊겼다 다시 들어온 건 2분 안에 또 알리지 않아요
+  lastAlert[uid] = Date.now();
+  try{ navigator.vibrate && navigator.vibrate([150, 80, 150]); }catch(e){}
+  dingDong();
+  if (document.hidden) phoneNotify("🏡 우리 가족 집", `${name}님이 집에 들어왔어요`, "join-" + uid);
+}
+$("btnBell").onclick = async () => {
+  unlockAudio();
+  alertsOn = !alertsOn; store.set("fh_alert", alertsOn ? "on" : "off"); paintBell();
+  if (!alertsOn){ toast("접속 알림을 껐어요"); return; }
+  dingDong();
+  if ("Notification" in window && Notification.permission === "default"){
+    try{ await Notification.requestPermission(); }catch(e){}
+  }
+  const p = ("Notification" in window) ? Notification.permission : "none";
+  toast(p === "granted" ? "알림을 켰어요 · 다른 앱을 볼 때도 알려 드려요"
+      : p === "denied" ? "소리·진동으로 알려 드려요 (휴대폰 알림은 브라우저 설정에서 허용해 주세요)"
+      : "소리·진동으로 알려 드려요");
+};
 
 /* 다른 가족 */
 function onAdd(uid, d){
@@ -753,6 +861,7 @@ function onAdd(uid, d){
   av.setPos(d.x, d.y);
   updatePeople();
   toast(`${d.name || "가족"}님이 들어왔어요`);
+  joinAlert(uid, d.name || "가족");
 }
 function onChange(uid, d){
   if (uid === me.uid || !d) return;
@@ -841,6 +950,7 @@ $("talkForm").onsubmit = e => {
 let joinTime = 0, unread = 0;
 function onChat(key, m){
   if (!m || typeof m.text !== "string") return;
+  if (m.sys === "join" || m.sys === "leave"){ addSysLog(m); return; }
   addLog(m);
   const fresh = !m.ts || (net.now() - m.ts < 10000 && m.ts >= joinTime - 3000);
   if (fresh){
@@ -848,6 +958,40 @@ function onChat(key, m){
     else if (players[m.uid]) players[m.uid].av.say(m.text);
     if (m.uid !== me.uid && $("logPanel").hidden){ unread++; $("unread").textContent = unread > 99 ? "99+" : unread; $("unread").hidden = false; }
   }
+}
+/* 들어옴/나감 안내 (날짜·시간과 함께) */
+const lastSys = {};   // uid -> {row, ev, ts}
+function fmtDateTime(ts){
+  const t = new Date(ts || Date.now()), W_ = ["일","월","화","수","목","금","토"];
+  return `${t.getMonth()+1}월 ${t.getDate()}일 (${W_[t.getDay()]}) ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
+}
+function addSysLog(m){
+  const list = $("logList");
+  const prev = lastSys[m.uid];
+  // 새로고침이나 잠깐 끊김으로 '나갔어요' 바로 뒤에 '들어왔어요'가 오면 둘 다 생략해요
+  if (prev && prev.ev === "leave" && m.sys === "join" && Math.abs((m.ts||0) - (prev.ts||0)) < 90000){
+    prev.row.remove(); delete lastSys[m.uid]; return;
+  }
+  // 순서가 뒤바뀌어 '들어왔어요' 다음에 예전 연결의 '나갔어요'가 왔는데, 그 사람이 지금 집에 있으면 무시해요
+  //   (나가는 처리와 안내가 도착하는 순서가 달라서, 3초 기다렸다가 확인해요)
+  if (prev && prev.ev === "join" && m.sys === "leave" && !m._checked && Math.abs((m.ts||0) - (prev.ts||0)) < 90000){
+    setTimeout(() => {
+      const here = m.uid === (me && me.uid) ? !!(me && net) : !!players[m.uid];
+      if (!here) addSysLog({...m, _checked:true});
+    }, 3000);
+    return;
+  }
+  // 같은 사람의 같은 안내가 연달아 오면 한 번만
+  if (prev && prev.ev === m.sys && Math.abs((m.ts||0) - (prev.ts||0)) < 90000) return;
+  const empty = list.querySelector(".empty"); if (empty) empty.remove();
+  const row = document.createElement("div");
+  row.className = "sysmsg " + m.sys;
+  row.textContent = `${m.sys === "join" ? "🏡" : "👋"} ${m.name || "가족"}님이 ${m.sys === "join" ? "들어왔어요" : "나갔어요"} (${fmtDateTime(m.ts)})`;
+  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+  list.appendChild(row);
+  lastSys[m.uid] = { row, ev:m.sys, ts:m.ts || Date.now() };
+  while (list.children.length > 100) list.firstChild.remove();
+  if (atBottom) list.scrollTop = list.scrollHeight;
 }
 function addLog(m){
   const list = $("logList");
