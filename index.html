@@ -51,7 +51,8 @@
   /* ---------- 게임 화면 ---------- */
   #game{position:fixed;inset:0;display:flex;flex-direction:column}
   #top{flex:none;display:flex;align-items:center;gap:6px;padding:calc(8px + var(--safe-t)) 12px 8px}
-  #roomName{flex:1;font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #roomName{flex:1;min-width:0;text-align:left;font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    height:40px;padding:0 12px;border-radius:20px;background:#fff3d6;box-shadow:0 2px 6px rgba(80,50,20,.1)}
   .pill{position:relative;display:flex;align-items:center;gap:4px;height:40px;padding:0 11px;font-size:18px !important;border-radius:19px;background:var(--card);
     box-shadow:0 2px 6px rgba(80,50,20,.1);font-weight:700;font-size:15px}
   #unread{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;
@@ -94,6 +95,12 @@
   .msg.mine .text{background:#eaf1ff}
   .sysmsg{margin:8px auto;width:fit-content;max-width:100%;padding:5px 12px;border-radius:12px;background:#f1e9dd;color:#7a6656;font-size:14px;text-align:center}
   .sysmsg.leave{background:#ece9e6;color:#8a8580}
+  .places{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .place{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:16px;background:#fff;border:2px solid var(--line)}
+  .place .pe{font-size:34px;line-height:1.1}
+  .place b{font-size:17px}
+  .place small{font-size:13px;color:var(--muted);min-height:16px}
+  .place.here{border-color:var(--accent);background:#fff1ea}
   .person{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:18px}
   .person .who{font-size:24px}
   .person .where{margin-left:auto;color:var(--muted);font-size:15px}
@@ -110,6 +117,10 @@
   .f-pastel{background:#fde9ef radial-gradient(circle,#f9d3df 2px,transparent 2.5px) 0 0/18px 18px}
   .f-tile{background:conic-gradient(#e3f1f6 25%,#cfe5ee 0 50%,#e3f1f6 0 75%,#cfe5ee 0) 0 0/20px 20px}
   .f-stone{background:#e4ddd1 radial-gradient(circle,#d6cdbd 3px,transparent 3.5px) 0 0/16px 16px}
+  .f-deck{background:#eef6f8 linear-gradient(90deg,rgba(150,190,205,.35) 1px,transparent 1px) 0 0/24px 24px,#eef6f8 linear-gradient(0deg,rgba(150,190,205,.35) 1px,transparent 1px) 0 0/24px 24px}
+  .f-sand{background:#efd9a3 radial-gradient(circle,#e2c886 1.6px,transparent 2px) 0 0/14px 14px}
+  .f-plaza{background:conic-gradient(#fde9f1 25%,#fff4e3 0 50%,#fde9f1 0 75%,#fff4e3 0) 0 0/32px 32px}
+  .f-cafe{background:conic-gradient(#d8b48c 25%,#c9a173 0 50%,#d8b48c 0 75%,#c9a173 0) 0 0/28px 28px}
   .f-grass{background:#a9d98b radial-gradient(circle at 30% 40%,#97cd77 2px,transparent 2.5px) 0 0/14px 14px}
   .wall{position:absolute;background:#7d6352;border-radius:3px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
   .door{position:absolute;background:#c79a6b;border-radius:2px;opacity:.55}
@@ -139,6 +150,14 @@
   .av .bubble.show{opacity:1;transform:translateX(calc(-50% + var(--bx,0px))) scale(1)}
   .av.away .sprite{opacity:.45;filter:grayscale(.5)}
   .av.away .tag::after{content:" 💤"}
+  /* 물속(수영): 허리 아래는 물에 잠겨 보이게 */
+  .av.swim .sprite{bottom:calc(var(--h) * -0.45);clip-path:inset(-40% -40% 45% -40%)}
+  .av.swim .shadow{background:radial-gradient(ellipse,rgba(255,255,255,.0) 0 40%,rgba(255,255,255,.9) 45% 55%,transparent 60%);opacity:1;box-shadow:none;animation:ripple 1.6s infinite}
+  @keyframes ripple{0%{transform:scale(.8)}100%{transform:scale(1.15)}}
+  .av.swim.walking .sprite{animation:none}
+  .av.swim.act-lie .sprite{bottom:0;clip-path:none}
+  #world.night .rlabel{background:rgba(255,255,255,.85)}
+  #sceneLayer{position:absolute;inset:0}
   .av .zz{position:absolute;left:4px;bottom:calc(var(--h) * .35);font-size:16px;opacity:0}
   .av.act-lie .zz{animation:zz 2s infinite}
   @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
@@ -215,7 +234,7 @@
 <!-- ===================== 게임 화면 ===================== -->
 <div id="game" hidden>
   <header id="top">
-    <div id="roomName">📍 앞마당 정원</div>
+    <button id="roomName" aria-label="장소 이동">🏡 앞마당 정원 ▾</button>
     <button class="pill" id="btnPeople" aria-label="접속한 가족">👨‍👩‍👦 <span id="peopleCount">1</span></button>
     <button class="pill" id="btnLog" aria-label="대화창">💬<span id="unread" hidden>0</span></button>
     <button class="pill" id="btnBell" aria-label="접속 알림 켜기/끄기">🔔</button>
@@ -242,6 +261,10 @@
   <aside class="panel" id="logPanel" hidden>
     <header><span>💬 가족 대화</span><button data-close="logPanel" aria-label="닫기">✕</button></header>
     <div class="list" id="logList"><div class="empty">아직 대화가 없어요</div></div>
+  </aside>
+  <aside class="panel" id="placePanel" hidden>
+    <header><span>🗺️ 어디로 갈까요?</span><button data-close="placePanel" aria-label="닫기">✕</button></header>
+    <div class="list places" id="placeList"></div>
   </aside>
   <aside class="panel" id="peoplePanel" hidden>
     <header><span>👨‍👩‍👦 지금 집에 있는 가족</span><button data-close="peoplePanel" aria-label="닫기">✕</button></header>
@@ -376,126 +399,380 @@ function avatarSVG(type, opt = {}){
   </svg>`;
 }
 
-/* ---------- 집 구조 ---------- */
-const ROOMS = [
-  {id:"master", name:"안방",       x:10,  y:10,  w:160, h:210, floor:"f-wood2", lx:16,  ly:196},
-  {id:"closet", name:"옷방",       x:170, y:10,  w:70,  h:210, floor:"f-wood3", lx:182, ly:196},
-  {id:"baby",   name:"애기방",     x:240, y:10,  w:150, h:210, floor:"f-pastel",lx:330, ly:196},
-  {id:"living", name:"거실",       x:10,  y:220, w:290, h:260, floor:"f-wood",  lx:16,  ly:456},
-  {id:"bath",   name:"화장실",     x:300, y:220, w:90,  h:120, floor:"f-tile",  lx:306, ly:226},
-  {id:"hall",   name:"현관",       x:300, y:340, w:90,  h:140, floor:"f-stone", lx:350, ly:346},
-  {id:"garden", name:"앞마당 정원", x:0,   y:480, w:400, h:170, floor:"f-grass", lx:8,   ly:488},
-];
-const WALLS = [
-  [7,7,386,6], [7,7,6,476], [387,7,6,476],                 // 바깥 위/왼쪽/오른쪽
-  [7,477,316,6], [367,477,26,6],                            // 바깥 아래 (현관문 323~367)
-  [7,217,98,6], [145,217,100,6], [285,217,108,6],           // 침실 줄 아래 벽 (문 2개)
-  [167,7,6,71], [167,112,6,111],                            // 안방-옷방 (문)
-  [237,7,6,216],                                            // 옷방-애기방
-  [297,217,6,41], [297,292,6,51],                           // 거실-화장실 (문)
-  [297,337,96,6],                                           // 화장실-현관
-];
-const DOORS = [[105,218,40,4],[245,218,40,4],[168,78,4,34],[298,258,4,34],[323,478,44,4]];
-const OBSTACLES = [ [30,566,90,46], [20,520,16,14], [374,618,14,12], [152,630,16,12] ]; // 연못, 나무 기둥
-const SPOTS = [
-  {x:55, y:120, k:"both", n:"침대"}, {x:100,y:120,k:"both", n:"침대"},
-  {x:337,y:76,  k:"both", n:"아기 침대"}, {x:270,y:182,k:"sit", n:"흔들의자"},
-  {x:205,y:170, k:"sit",  n:"옷방 의자"},
-  {x:52, y:282, k:"both", n:"소파"}, {x:96,y:282,k:"both",n:"소파"}, {x:140,y:282,k:"both",n:"소파"},
-  {x:206,y:360, k:"sit",  n:"식탁 의자"}, {x:268,y:360,k:"sit",n:"식탁 의자"},
-  {x:352,y:258, k:"both", n:"욕조"}, {x:366,y:330,k:"sit", n:"변기"},
-  {x:158,y:546, k:"sit",  n:"벤치"}, {x:192,y:546,k:"sit",n:"벤치"},
-  {x:264,y:566, k:"sit",  n:"그네"},
-  {x:222,y:612, k:"both", n:"돗자리"}, {x:262,y:612,k:"both",n:"돗자리"},
-];
-
-function roomAt(x, y){
-  for (const r of ROOMS) if (x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h) return r;
-  return ROOMS[ROOMS.length-1];
-}
-
-/* ---------- 지도 그리기 ---------- */
+/* ---------- 장소 (집 + 외출 장소) ---------- */
+// 공통 그리기 도구 (지금 장소 레이어에 그려요)
 const world = document.getElementById("world");
+const sceneLayer = document.createElement("div");
+sceneLayer.id = "sceneLayer";
+world.appendChild(sceneLayer);
 function el(tag, cls, style, html){
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (style) Object.assign(e.style, style);
   if (html != null) e.innerHTML = html;
-  world.appendChild(e);
+  sceneLayer.appendChild(e);
   return e;
 }
 const px = v => v + "px";
 function box(x,y,w,h,style,cls="fx"){ return el("div", cls, {left:px(x),top:px(y),width:px(w),height:px(h),...style}); }
 function emo(x,y,ch,size=18,extra={}){ return el("div","emoji",{left:px(x),top:px(y),fontSize:px(size),...extra}, ch); }
+const bench = (x,y,w=60) => { box(x,y,w,10,{background:"#a8774f",borderRadius:"4px",boxShadow:"0 3px 0 #7c5536"}); };
+const flowers = pts => { for (const [x,y] of pts) emo(x,y,["🌷","🌼","🌸","🌻"][(x+y)%4],15); };
 
-function drawWorld(){
-  for (const r of ROOMS) box(r.x, r.y, r.w, r.h, {}, "floor " + r.floor);
+const SCENES = {
+  /* ===== 우리 집 ===== */
+  home: {
+    name:"우리 집", emoji:"🏡",
+    rooms: [
+      {id:"master", name:"안방",       x:10,  y:10,  w:160, h:210, floor:"f-wood2", lx:16,  ly:196},
+      {id:"closet", name:"옷방",       x:170, y:10,  w:70,  h:210, floor:"f-wood3", lx:182, ly:196},
+      {id:"baby",   name:"애기방",     x:240, y:10,  w:150, h:210, floor:"f-pastel",lx:330, ly:196},
+      {id:"living", name:"거실",       x:10,  y:220, w:290, h:260, floor:"f-wood",  lx:16,  ly:456},
+      {id:"bath",   name:"화장실",     x:300, y:220, w:90,  h:120, floor:"f-tile",  lx:306, ly:226},
+      {id:"hall",   name:"현관",       x:300, y:340, w:90,  h:140, floor:"f-stone", lx:350, ly:346},
+      {id:"garden", name:"앞마당 정원", x:0,   y:480, w:400, h:170, floor:"f-grass", lx:8,   ly:488},
+    ],
+    walls: [
+      [7,7,386,6], [7,7,6,476], [387,7,6,476], [7,477,316,6], [367,477,26,6],
+      [7,217,98,6], [145,217,100,6], [285,217,108,6], [167,7,6,71], [167,112,6,111],
+      [237,7,6,216], [297,217,6,41], [297,292,6,51], [297,337,96,6],
+    ],
+    doors: [[105,218,40,4],[245,218,40,4],[168,78,4,34],[298,258,4,34],[323,478,44,4]],
+    obstacles: [ [30,566,90,46], [20,520,16,14], [374,618,14,12], [152,630,16,12] ],
+    water: [],
+    spots: [
+      {x:55, y:120, k:"both", n:"침대"}, {x:100,y:120,k:"both", n:"침대"},
+      {x:337,y:76,  k:"both", n:"아기 침대"}, {x:270,y:182,k:"sit", n:"흔들의자"},
+      {x:205,y:170, k:"sit",  n:"옷방 의자"},
+      {x:52, y:282, k:"both", n:"소파"}, {x:96,y:282,k:"both",n:"소파"}, {x:140,y:282,k:"both",n:"소파"},
+      {x:206,y:360, k:"sit",  n:"식탁 의자"}, {x:268,y:360,k:"sit",n:"식탁 의자"},
+      {x:352,y:258, k:"both", n:"욕조"}, {x:366,y:330,k:"sit", n:"변기"},
+      {x:158,y:546, k:"sit",  n:"벤치"}, {x:192,y:546,k:"sit",n:"벤치"},
+      {x:264,y:566, k:"sit",  n:"그네"},
+      {x:222,y:612, k:"both", n:"돗자리"}, {x:262,y:612,k:"both",n:"돗자리"},
+    ],
+    spawns: [[310,505],[230,505],[120,505],[60,545],[300,590],[150,570],[110,630],[220,560],[320,630],[45,630]],
+    draw(){
+      // 정원
+      box(0,480,400,4,{background:"#8cc56f"});
+      box(338,483,20,160,{background:"repeating-linear-gradient(0deg,#d9cbb3 0 14px,transparent 14px 20px)",borderRadius:"4px"});
+      box(30,566,90,46,{background:"radial-gradient(ellipse at 40% 40%,#9fd8f0,#5fb3d9)",borderRadius:"50%",boxShadow:"inset 0 0 0 4px #c9b89a"});
+      emo(60,588,"🐟",14); emo(98,580,"🪷",14);
+      emo(28,512,"🌳",42); emo(382,610,"🌳",36); emo(160,624,"🌲",30);
+      flowers([[150,500],[172,506],[194,500],[70,520],[280,500],[302,506],[300,624]]);
+      bench(140,526,70);
+      box(240,520,48,6,{background:"#7c5536",borderRadius:"3px"}); box(244,520,3,40,{background:"#7c5536"}); box(281,520,3,40,{background:"#7c5536"});
+      box(253,544,22,6,{background:"#e0795b",borderRadius:"3px"});
+      box(196,588,90,38,{background:"repeating-linear-gradient(90deg,#f6b6b6 0 10px,#fff 10px 20px)",borderRadius:"6px",opacity:".9"});
+      emo(378,540,"📮",18);
+      // 안방
+      box(26,32,108,110,{background:"#fff",borderRadius:"10px",boxShadow:"0 0 0 4px #b98b63"});
+      box(26,78,108,64,{background:"#9ec3e6",borderRadius:"0 0 10px 10px"});
+      box(36,40,38,22,{background:"#f3eee6",borderRadius:"8px"}); box(86,40,38,22,{background:"#f3eee6",borderRadius:"8px"});
+      box(142,34,22,22,{background:"#b98b63",borderRadius:"4px"}); emo(153,40,"🪔",14);
+      emo(150,170,"🪴",22); box(20,160,60,40,{background:"#e9d3c6",borderRadius:"50%",opacity:".8"});
+      // 옷방
+      box(174,14,62,16,{background:"#a07650",borderRadius:"3px"});
+      emo(186,40,"👔",18); emo(205,40,"👗",18); emo(224,40,"🧥",18); emo(188,74,"👕",15); emo(222,74,"👖",15);
+      box(214,96,20,46,{background:"linear-gradient(135deg,#e8f4fb,#b9d9ea)",borderRadius:"10px",boxShadow:"0 0 0 3px #a07650"});
+      box(195,160,20,14,{background:"#d58f6a",borderRadius:"50%"}); emo(186,128,"👟",14);
+      // 애기방
+      box(300,26,76,54,{background:"#fff",borderRadius:"8px",boxShadow:"0 0 0 3px #f2a7be",backgroundImage:"repeating-linear-gradient(90deg,transparent 0 8px,#f2a7be 8px 10px)"});
+      box(306,34,64,40,{background:"#fff4c7",borderRadius:"6px"});
+      box(282,110,90,60,{background:"#cfeaf7",borderRadius:"50%"});
+      emo(300,130,"🧸",22); emo(340,150,"🧩",16); emo(355,120,"🚂",16); emo(258,40,"🍼",16);
+      box(258,168,26,18,{background:"#d9a77a",borderRadius:"8px 8px 3px 3px"}); emo(375,190,"🎈",18);
+      // 거실
+      box(28,236,140,26,{background:"#8f9ec8",borderRadius:"10px 10px 4px 4px"}); box(28,256,140,18,{background:"#a9b6dc",borderRadius:"4px"});
+      box(22,240,10,34,{background:"#7d8bb6",borderRadius:"5px"}); box(164,240,10,34,{background:"#7d8bb6",borderRadius:"5px"});
+      box(40,310,112,64,{background:"#f1c8b0",borderRadius:"14px",opacity:".85"});
+      box(58,320,76,40,{background:"#b88a5e",borderRadius:"8px"}); emo(96,340,"☕",14); emo(118,334,"🍊",13);
+      box(52,452,96,12,{background:"#333",borderRadius:"3px"}); box(56,446,88,6,{background:"#555",borderRadius:"2px"});
+      box(200,300,76,46,{background:"#c79a6b",borderRadius:"8px",boxShadow:"0 3px 0 #a07650"}); emo(238,322,"🍲",18);
+      box(198,350,16,12,{background:"#a07650",borderRadius:"4px"}); box(260,350,16,12,{background:"#a07650",borderRadius:"4px"});
+      emo(278,244,"🪴",24); box(10,388,4,60,{background:"#bfe3f2"}); emo(200,452,"📚",18);
+      // 화장실
+      box(320,226,64,32,{background:"#fff",borderRadius:"14px",boxShadow:"0 0 0 3px #b8d4e0"}); box(326,232,52,20,{background:"#bfe6f7",borderRadius:"10px"});
+      emo(360,236,"🫧",12);
+      box(356,300,22,26,{background:"#fff",borderRadius:"10px 10px 12px 12px",boxShadow:"0 0 0 2px #b8d4e0"});
+      box(306,302,26,18,{background:"#fff",borderRadius:"6px",boxShadow:"0 0 0 2px #b8d4e0"}); emo(319,311,"🚰",11); emo(312,282,"🧴",12);
+      // 현관
+      box(328,452,36,18,{background:"#c98f68",borderRadius:"4px"});
+      box(372,360,14,64,{background:"#a07650",borderRadius:"3px"}); emo(379,376,"👞",11); emo(379,396,"👟",11); emo(379,414,"🥾",11);
+      emo(318,360,"☂️",16);
+    },
+  },
 
-  // --- 정원 ---
-  box(0,480,400,4,{background:"#8cc56f"});
-  box(338,483,20,160,{background:"repeating-linear-gradient(0deg,#d9cbb3 0 14px,transparent 14px 20px)",borderRadius:"4px"}); // 돌길
-  box(30,566,90,46,{background:"radial-gradient(ellipse at 40% 40%,#9fd8f0,#5fb3d9)",borderRadius:"50%",boxShadow:"inset 0 0 0 4px #c9b89a"});
-  emo(60,588,"🐟",14); emo(98,580,"🪷",14);
-  emo(28,512,"🌳",42); emo(382,610,"🌳",36); emo(160,624,"🌲",30);
-  for (const [x,y] of [[150,500],[172,506],[194,500],[70,520],[280,500],[302,506],[300,624]]) emo(x,y,["🌷","🌼","🌸"][(x+y)%3],15);
-  box(140,526,70,12,{background:"#a8774f",borderRadius:"4px",boxShadow:"0 3px 0 #7c5536"}); // 벤치
-  box(240,520,48,6,{background:"#7c5536",borderRadius:"3px"}); box(244,520,3,40,{background:"#7c5536"}); box(281,520,3,40,{background:"#7c5536"});
-  box(253,544,22,6,{background:"#e0795b",borderRadius:"3px"}); // 그네
-  box(196,588,90,38,{background:"repeating-linear-gradient(90deg,#f6b6b6 0 10px,#fff 10px 20px)",borderRadius:"6px",opacity:".9"}); // 돗자리
-  emo(378,540,"📮",18);
+  /* ===== 수영장 ===== */
+  pool: {
+    name:"수영장", emoji:"🏊",
+    rooms: [
+      {name:"수영장 풀", x:60, y:120, w:280, h:290, lx:66, ly:126},
+      {name:"어린이 풀", x:250, y:520, w:100, h:80, lx:262, ly:500},
+      {name:"수영장", x:0, y:0, w:400, h:650, floor:"f-deck", lx:8, ly:44},
+    ],
+    walls: [], doors: [],
+    obstacles: [ [0,0,400,36], [348,70,30,40], [20,560,30,30] ],
+    water: [ {x:60,y:120,w:280,h:290}, {x:250,y:520,w:100,h:80} ],
+    spots: [
+      {x:70, y:478,k:"both",n:"선베드"}, {x:150,y:478,k:"both",n:"선베드"}, {x:250,y:478,k:"both",n:"선베드"}, {x:330,y:478,k:"both",n:"선베드"},
+      {x:130,y:114,k:"sit",n:"풀 가장자리"}, {x:200,y:114,k:"sit",n:"풀 가장자리"}, {x:270,y:114,k:"sit",n:"풀 가장자리"},
+      {x:200,y:260,k:"lie",n:"튜브"}, {x:120,y:600,k:"sit",n:"파라솔 의자"}, {x:160,y:600,k:"sit",n:"파라솔 의자"},
+    ],
+    spawns: [[200,625],[160,620],[240,620],[120,630],[280,630]],
+    draw(){
+      box(0,0,400,36,{background:"#7cc56a",boxShadow:"inset 0 -4px 0 #5fa94f"});
+      for (let x=14;x<400;x+=46) emo(x,22,"🌴",26);
+      box(52,112,296,306,{background:"#fff",borderRadius:"22px",boxShadow:"0 4px 0 #c9dde4"});
+      box(60,120,280,290,{background:"linear-gradient(180deg,#7fd8f5,#36a5d8)",borderRadius:"16px"});
+      box(60,120,280,290,{background:"repeating-linear-gradient(90deg,transparent 0 66px,rgba(255,255,255,.55) 66px 70px)",borderRadius:"16px"});
+      box(60,120,280,290,{background:"radial-gradient(circle at 30% 30%,rgba(255,255,255,.35) 0 6px,transparent 7px) 0 0/34px 30px",borderRadius:"16px",opacity:".7"});
+      emo(110,200,"🛟",26); emo(290,330,"🦆",22); 
+      box(330,128,4,26,{background:"#c0c7cc"}); box(342,128,4,26,{background:"#c0c7cc"}); // 사다리
+      emo(362,92,"🛝",40);
+      box(242,512,116,96,{background:"#fff",borderRadius:"50%",boxShadow:"0 3px 0 #c9dde4"});
+      box(250,520,100,80,{background:"radial-gradient(ellipse,#a8e6fb,#5cc2e8)",borderRadius:"50%"}); emo(300,560,"🐳",22);
+      for (const x of [40,120,220,300]){
+        box(x,462,62,24,{background:"repeating-linear-gradient(90deg,#fff 0 8px,#5aa9e6 8px 16px)",borderRadius:"6px",boxShadow:"0 3px 0 #9fb7c4"});
+      }
+      emo(110,448,"⛱️",30); emo(280,448,"⛱️",30);
+      box(98,590,84,30,{background:"#f6d27a",borderRadius:"50%"}); emo(140,584,"⛱️",34); emo(140,606,"🍹",14);
+      emo(36,574,"🚿",26); emo(380,470,"🧴",16); emo(386,600,"🩱",20); emo(20,470,"🩴",16);
+    },
+  },
 
-  // --- 안방 ---
-  box(26,32,108,110,{background:"#fff",borderRadius:"10px",boxShadow:"0 0 0 4px #b98b63"});
-  box(26,78,108,64,{background:"#9ec3e6",borderRadius:"0 0 10px 10px"});
-  box(36,40,38,22,{background:"#f3eee6",borderRadius:"8px"}); box(86,40,38,22,{background:"#f3eee6",borderRadius:"8px"});
-  box(142,34,22,22,{background:"#b98b63",borderRadius:"4px"}); emo(153,40,"🪔",14);
-  emo(150,170,"🪴",22); box(20,160,60,40,{background:"#e9d3c6",borderRadius:"50%",opacity:".8"});
+  /* ===== 바닷가 ===== */
+  beach: {
+    name:"바닷가", emoji:"🏖️",
+    rooms: [
+      {name:"바다", x:0, y:0, w:400, h:240, lx:8, ly:212},
+      {name:"모래사장", x:0, y:240, w:400, h:410, lx:8, ly:252},
+    ],
+    walls: [], doors: [],
+    obstacles: [ [0,0,400,40], [22,350,14,14], [362,610,14,14], [190,468,22,16], [338,268,30,18] ],
+    water: [ {x:0,y:0,w:400,h:240} ],
+    spots: [
+      {x:110,y:400,k:"both",n:"비치 타월"}, {x:270,y:400,k:"both",n:"비치 타월"},
+      {x:352,y:262,k:"sit",n:"구조대 의자"}, {x:150,y:560,k:"sit",n:"비치 의자"}, {x:250,y:560,k:"sit",n:"비치 의자"},
+      {x:120,y:150,k:"lie",n:"바다 위"},
+    ],
+    spawns: [[200,615],[150,620],[250,620],[100,610],[300,610]],
+    draw(){
+      box(0,0,400,240,{background:"linear-gradient(180deg,#1f86c7,#5cc6ea 70%,#9fe3f2)"});
+      box(0,226,400,22,{background:"radial-gradient(ellipse at 50% 0,#fff 0 40%,transparent 42%) 0 0/40px 22px",opacity:".9"});
+      box(0,240,400,40,{background:"#e8cf95"});
+      box(0,280,400,370,{background:"#f5e3b0 radial-gradient(circle,#ead39a 1.5px,transparent 2px) 0 0/16px 16px"});
+      box(0,600,400,50,{background:"repeating-linear-gradient(90deg,#b98656 0 30px,#a77546 30px 32px)"});
+      emo(300,90,"⛵",34); emo(80,60,"🐬",28); emo(360,40,"☀️",34); emo(220,170,"🐠",18);
+      emo(28,320,"🌴",58); emo(370,580,"🌴",50);
+      box(84,388,52,26,{background:"repeating-linear-gradient(90deg,#ff7a7a 0 8px,#fff 8px 16px)",borderRadius:"5px"}); emo(108,372,"⛱️",36);
+      box(244,388,52,26,{background:"repeating-linear-gradient(90deg,#5aa9e6 0 8px,#fff 8px 16px)",borderRadius:"5px"}); emo(268,372,"⛱️",36);
+      emo(200,470,"🏰",34); emo(232,490,"🪣",18);
+      emo(60,470,"🐚",16); emo(320,470,"🦀",20); emo(150,300,"⭐",14); emo(380,330,"🐚",14);
+      box(336,262,34,10,{background:"#fff",borderRadius:"3px"}); box(340,272,4,26,{background:"#d33"}); box(362,272,4,26,{background:"#d33"});
+      box(130,548,40,14,{background:"#5aa9e6",borderRadius:"4px"}); box(230,548,40,14,{background:"#ff9f43",borderRadius:"4px"});
+    },
+  },
 
-  // --- 옷방 ---
-  box(174,14,62,16,{background:"#a07650",borderRadius:"3px"});
-  emo(186,40,"👔",18); emo(205,40,"👗",18); emo(224,40,"🧥",18);
-  emo(188,74,"👕",15); emo(222,74,"👖",15);
-  box(214,96,20,46,{background:"linear-gradient(135deg,#e8f4fb,#b9d9ea)",borderRadius:"10px",boxShadow:"0 0 0 3px #a07650"}); // 거울
-  box(195,160,20,14,{background:"#d58f6a",borderRadius:"50%"}); // 의자
-  emo(186,128,"👟",14);
+  /* ===== 놀이터 ===== */
+  playground: {
+    name:"놀이터", emoji:"🛝",
+    rooms: [ {name:"놀이터", x:0, y:0, w:400, h:650, floor:"f-sand", lx:8, ly:8} ],
+    walls: [], doors: [],
+    obstacles: [ [60,70,70,40], [196,58,4,64], [346,58,4,64], [118,296,14,14], [60,410,110,80] ],
+    water: [],
+    spots: [
+      {x:95,y:118,k:"sit",n:"미끄럼틀"},
+      {x:232,y:132,k:"sit",n:"그네"}, {x:273,y:132,k:"sit",n:"그네"}, {x:314,y:132,k:"sit",n:"그네"},
+      {x:72,y:312,k:"sit",n:"시소"}, {x:178,y:312,k:"sit",n:"시소"},
+      {x:265,y:310,k:"both",n:"모래놀이터"}, {x:320,y:330,k:"both",n:"모래놀이터"},
+      {x:310,y:470,k:"sit",n:"흔들말"},
+      {x:70,y:590,k:"sit",n:"벤치"}, {x:110,y:590,k:"sit",n:"벤치"}, {x:290,y:590,k:"sit",n:"벤치"}, {x:330,y:590,k:"sit",n:"벤치"},
+    ],
+    spawns: [[200,620],[160,625],[240,625],[200,560],[200,420]],
+    draw(){
+      box(0,0,400,24,{background:"#7cc56a"}); for (let x=16;x<400;x+=40) emo(x,12,"🌳",28);
+      // 미끄럼틀
+      box(60,60,70,50,{background:"#ffcf4d",borderRadius:"8px",boxShadow:"0 4px 0 #d9a520"});
+      box(74,100,40,60,{background:"linear-gradient(180deg,#ff7a7a,#ff5a5a)",borderRadius:"6px 6px 18px 18px",boxShadow:"0 3px 0 #c43c3c"});
+      emo(95,80,"⭐",18);
+      // 그네
+      box(196,58,154,8,{background:"#6b7c93",borderRadius:"4px"}); box(196,58,4,70,{background:"#6b7c93"}); box(346,58,4,70,{background:"#6b7c93"});
+      for (const x of [232,273,314]){ box(x-1,66,2,58,{background:"#555"}); box(x-12,122,24,7,{background:"#4fa3e0",borderRadius:"3px"}); }
+      // 시소
+      box(60,302,130,10,{background:"#4fc08d",borderRadius:"5px",transform:"rotate(-6deg)",boxShadow:"0 3px 0 #2f8f62"});
+      box(118,300,14,14,{background:"#6b7c93",borderRadius:"50% 50% 3px 3px"});
+      // 모래놀이터
+      box(230,260,140,100,{background:"#e9cf8e radial-gradient(circle,#d9bb72 2px,transparent 2.5px) 0 0/12px 12px",borderRadius:"14px",boxShadow:"inset 0 0 0 6px #b98656"});
+      emo(290,300,"🏰",26); emo(345,295,"🪣",18); emo(255,340,"⛏️",14);
+      // 정글짐
+      box(60,410,110,80,{background:"repeating-linear-gradient(90deg,#e86f6f 0 4px,transparent 4px 26px),repeating-linear-gradient(0deg,#4f8fe0 0 4px,transparent 4px 26px)",border:"4px solid #e86f6f",borderRadius:"4px"});
+      emo(310,456,"🐴",40);
+      bench(50,580,80); bench(270,580,80);
+      emo(380,620,"🌳",34); emo(20,520,"🌳",34); flowers([[200,520],[220,528],[380,400],[20,250]]);
+    },
+  },
 
-  // --- 애기방 ---
-  box(300,26,76,54,{background:"#fff",borderRadius:"8px",boxShadow:"0 0 0 3px #f2a7be",
-    backgroundImage:"repeating-linear-gradient(90deg,transparent 0 8px,#f2a7be 8px 10px)"});
-  box(306,34,64,40,{background:"#fff4c7",borderRadius:"6px"});
-  box(282,110,90,60,{background:"#cfeaf7",borderRadius:"50%"}); // 러그
-  emo(300,130,"🧸",22); emo(340,150,"🧩",16); emo(355,120,"🚂",16); emo(258,40,"🍼",16);
-  box(258,168,26,18,{background:"#d9a77a",borderRadius:"8px 8px 3px 3px"}); // 흔들의자
-  emo(375,190,"🎈",18);
+  /* ===== 캠핑장 ===== */
+  camping: {
+    name:"캠핑장", emoji:"🏕️", night:true,
+    rooms: [
+      {name:"호수", x:250, y:140, w:140, h:120, lx:300, ly:150},
+      {name:"캠핑장", x:0, y:0, w:400, h:650, lx:8, ly:136},
+    ],
+    walls: [], doors: [],
+    obstacles: [ [0,0,400,128], [160,318,22,22], [40,150,60,56], [40,470,60,56], [260,450,80,40], [336,588,40,30] ],
+    water: [ {x:258,y:148,w:124,h:104} ],
+    spots: [
+      {x:118,y:338,k:"sit",n:"모닥불 통나무"}, {x:226,y:338,k:"sit",n:"모닥불 통나무"},
+      {x:171,y:290,k:"sit",n:"모닥불 통나무"}, {x:171,y:392,k:"sit",n:"모닥불 통나무"},
+      {x:70,y:222,k:"both",n:"텐트"}, {x:70,y:542,k:"both",n:"텐트"},
+      {x:258,y:506,k:"sit",n:"캠핑 의자"}, {x:342,y:506,k:"sit",n:"캠핑 의자"},
+      {x:200,y:600,k:"lie",n:"별 보는 자리"},
+    ],
+    spawns: [[200,620],[160,620],[240,620],[300,380],[120,440]],
+    draw(){
+      box(0,0,400,650,{background:"#2c5236 radial-gradient(circle at 30% 40%,#3a6b45 2px,transparent 2.5px) 0 0/18px 18px"});
+      box(0,0,400,118,{background:"linear-gradient(180deg,#0f1c3d,#2a3d6e)"});
+      for (const [x,y,s] of [[30,20,12],[90,50,9],[150,18,11],[210,60,8],[270,26,12],[330,58,9],[380,30,10],[120,90,8],[250,96,8]]) emo(x,y,"✨",s);
+      emo(350,40,"🌙",30);
+      for (let x=10;x<400;x+=34) emo(x,118,"🌲",38);
+      box(250,140,140,120,{background:"radial-gradient(ellipse,#3a6fa8,#1d3f6b)",borderRadius:"50%",boxShadow:"inset 0 0 0 4px #4d6b52"});
+      emo(320,190,"🌕",14,{opacity:.6}); emo(290,230,"🦆",16);
+      box(71,229,200,220,{background:"radial-gradient(circle,rgba(255,170,60,.45),transparent 60%)",borderRadius:"50%"});
+      for (const [x,y,w,h] of [[100,332,34,12],[208,332,34,12],[154,284,34,12],[154,386,34,12]]) box(x,y,w,h,{background:"#8a5a35",borderRadius:"6px",boxShadow:"0 3px 0 #5e3b20"});
+      emo(171,326,"🔥",40); emo(196,360,"🍢",14);
+      emo(70,176,"⛺",64); emo(70,496,"⛺",64);
+      box(260,450,80,40,{background:"#a8774f",borderRadius:"6px",boxShadow:"0 3px 0 #7c5536"}); emo(285,468,"🏮",18); emo(316,468,"🍲",16);
+      box(248,496,20,14,{background:"#3d7dd8",borderRadius:"4px"}); box(332,496,20,14,{background:"#3d7dd8",borderRadius:"4px"});
+      box(160,590,80,24,{background:"repeating-linear-gradient(90deg,#c0d8f0 0 10px,#fff 10px 20px)",borderRadius:"6px",opacity:".85"});
+      emo(356,600,"🚙",36); emo(120,560,"🎸",20);
+      for (const [x,y] of [[40,300],[300,330],[360,420],[220,450],[60,620],[380,280]]) box(x,y,4,4,{background:"#fff7a0",borderRadius:"50%",boxShadow:"0 0 6px 2px #fff27a"});
+    },
+  },
 
-  // --- 거실 ---
-  box(28,236,140,26,{background:"#8f9ec8",borderRadius:"10px 10px 4px 4px"});
-  box(28,256,140,18,{background:"#a9b6dc",borderRadius:"4px"});
-  box(22,240,10,34,{background:"#7d8bb6",borderRadius:"5px"}); box(164,240,10,34,{background:"#7d8bb6",borderRadius:"5px"});
-  box(40,310,112,64,{background:"#f1c8b0",borderRadius:"14px",opacity:".85"}); // 러그
-  box(58,320,76,40,{background:"#b88a5e",borderRadius:"8px"}); emo(96,340,"☕",14); emo(118,334,"🍊",13);
-  box(52,452,96,12,{background:"#333",borderRadius:"3px"}); box(56,446,88,6,{background:"#555",borderRadius:"2px"});
-  box(200,300,76,46,{background:"#c79a6b",borderRadius:"8px",boxShadow:"0 3px 0 #a07650"}); emo(238,322,"🍲",18); // 식탁
-  box(198,350,16,12,{background:"#a07650",borderRadius:"4px"}); box(260,350,16,12,{background:"#a07650",borderRadius:"4px"});
-  emo(278,244,"🪴",24);
-  box(10,388,4,60,{background:"#bfe3f2"}); // 창문
-  emo(200,452,"📚",18);
+  /* ===== 놀이공원 ===== */
+  amusement: {
+    name:"놀이공원", emoji:"🎡",
+    rooms: [ {name:"놀이공원", x:0, y:0, w:400, h:650, floor:"f-plaza", lx:8, ly:8} ],
+    walls: [], doors: [],
+    obstacles: [ [36,36,176,170], [244,40,150,100], [285,305,40,40], [40,320,40,30], [40,400,40,30] ],
+    water: [],
+    spots: [
+      {x:110,y:228,k:"sit",n:"관람차"}, {x:150,y:228,k:"sit",n:"관람차"},
+      {x:305,y:255,k:"sit",n:"회전목마"}, {x:355,y:325,k:"sit",n:"회전목마"}, {x:305,y:392,k:"sit",n:"회전목마"}, {x:255,y:325,k:"sit",n:"회전목마"},
+      {x:150,y:592,k:"sit",n:"벤치"}, {x:190,y:592,k:"sit",n:"벤치"}, {x:330,y:592,k:"sit",n:"벤치"},
+    ],
+    spawns: [[200,625],[160,625],[240,625],[200,520],[120,520]],
+    draw(){
+      // 관람차
+      box(36,36,176,176,{borderRadius:"50%",border:"6px solid #ff8fb1",background:"repeating-conic-gradient(from 0deg,rgba(255,143,177,.0) 0 13deg,#ffc2d4 13deg 15deg)"});
+      for (let i=0;i<8;i++){ const a=i*Math.PI/4, cx=124+Math.cos(a)*88, cy=124+Math.sin(a)*88;
+        box(cx-11,cy-9,22,18,{background:["#ffcf4d","#4fa3e0","#4fc08d","#b37fe0"][i%4],borderRadius:"6px",boxShadow:"0 2px 0 rgba(0,0,0,.2)"}); }
+      box(118,118,12,12,{background:"#ff5f8f",borderRadius:"50%"});
+      box(100,200,48,16,{background:"#8a6bd1",borderRadius:"4px"}); box(92,214,64,20,{background:"#ffe3ec",borderRadius:"6px"});
+      // 롤러코스터
+      box(244,40,150,100,{background:"linear-gradient(transparent 45%,#ffe9f0 45%)"});
+      emo(320,86,"🎢",88);
+      // 회전목마
+      box(230,250,150,150,{borderRadius:"50%",background:"repeating-conic-gradient(#ffd6e4 0 22.5deg,#fff6d6 22.5deg 45deg)",boxShadow:"0 0 0 6px #ffb347, 0 6px 0 6px #e0962a"});
+      emo(305,325,"🎠",46); 
+      // 간식
+      box(30,318,60,36,{background:"repeating-linear-gradient(90deg,#ff6b6b 0 8px,#fff 8px 16px)",borderRadius:"8px 8px 4px 4px"}); emo(60,312,"🍿",26);
+      box(30,398,60,36,{background:"repeating-linear-gradient(90deg,#6bb6ff 0 8px,#fff 8px 16px)",borderRadius:"8px 8px 4px 4px"}); emo(60,392,"🍦",26);
+      emo(60,470,"🍭",26);
+      emo(180,450,"🎈",28); emo(198,440,"🎈",24,{filter:"hue-rotate(120deg)"}); emo(214,452,"🎈",26,{filter:"hue-rotate(220deg)"});
+      bench(130,580,80); bench(300,580,60);
+      emo(380,470,"🎪",34); emo(380,630,"🎟️",22); emo(20,620,"🌳",30);
+    },
+  },
 
-  // --- 화장실 ---
-  box(320,226,64,32,{background:"#fff",borderRadius:"14px",boxShadow:"0 0 0 3px #b8d4e0"}); box(326,232,52,20,{background:"#bfe6f7",borderRadius:"10px"});
-  emo(360,236,"🫧",12);
-  box(356,300,22,26,{background:"#fff",borderRadius:"10px 10px 12px 12px",boxShadow:"0 0 0 2px #b8d4e0"}); // 변기
-  box(306,302,26,18,{background:"#fff",borderRadius:"6px",boxShadow:"0 0 0 2px #b8d4e0"}); emo(319,311,"🚰",11); // 세면대
-  emo(312,282,"🧴",12);
+  /* ===== 카페 ===== */
+  cafe: {
+    name:"카페", emoji:"☕",
+    rooms: [
+      {name:"테라스", x:0, y:560, w:400, h:90, floor:"f-stone", lx:8, ly:568},
+      {name:"카페", x:0, y:0, w:400, h:560, floor:"f-cafe", lx:300, ly:536},
+    ],
+    walls: [ [5,5,390,6], [5,5,6,556], [389,5,6,556], [5,555,165,6], [230,555,165,6] ],
+    doors: [[170,556,60,4]],
+    obstacles: [ [16,16,250,44], [70,170,40,40], [230,170,40,40], [70,330,40,40], [230,330,40,40], [70,600,40,30], [290,600,40,30] ],
+    water: [],
+    spots: [
+      {x:52,y:198,k:"sit",n:"카페 의자"}, {x:128,y:198,k:"sit",n:"카페 의자"}, {x:212,y:198,k:"sit",n:"카페 의자"}, {x:288,y:198,k:"sit",n:"카페 의자"},
+      {x:52,y:358,k:"sit",n:"카페 의자"}, {x:128,y:358,k:"sit",n:"카페 의자"}, {x:212,y:358,k:"sit",n:"카페 의자"}, {x:288,y:358,k:"sit",n:"카페 의자"},
+      {x:355,y:150,k:"both",n:"소파"}, {x:355,y:210,k:"both",n:"소파"}, {x:355,y:270,k:"both",n:"소파"},
+      {x:60,y:628,k:"sit",n:"테라스 의자"}, {x:120,y:628,k:"sit",n:"테라스 의자"}, {x:280,y:628,k:"sit",n:"테라스 의자"}, {x:340,y:628,k:"sit",n:"테라스 의자"},
+    ],
+    spawns: [[200,600],[160,610],[240,610],[200,500],[150,470]],
+    draw(){
+      box(16,16,250,44,{background:"linear-gradient(#8a5a35,#6e4527)",borderRadius:"8px",boxShadow:"0 4px 0 #4e2f19"});
+      box(16,16,250,10,{background:"#d9b48a",borderRadius:"8px 8px 0 0"});
+      emo(40,36,"☕",22); emo(80,36,"🧁",20); emo(116,36,"🍰",20); emo(152,36,"🥐",20); emo(188,36,"🍩",20); emo(230,36,"🧋",22);
+      box(290,18,90,50,{background:"#2f3b2f",borderRadius:"6px",boxShadow:"0 0 0 4px #a07650"});
+      el("div","fx",{left:px(296),top:px(24),width:px(78),color:"#fff",fontSize:"10px",lineHeight:"1.4",fontWeight:"700"},"오늘의 메뉴<br>☕ 라떼<br>🍓 딸기라떼");
+      for (const [x,y] of [[70,170],[230,170],[70,330],[230,330]]){
+        box(x,y,40,40,{background:"#fff",borderRadius:"50%",boxShadow:"0 0 0 4px #c79a6b"}); emo(x+20,y+20,["☕","🍰","🧋","🍪"][(x+y)%4],16);
+        box(x-26,y+10,16,20,{background:"#d58f6a",borderRadius:"6px"}); box(x+50,y+10,16,20,{background:"#d58f6a",borderRadius:"6px"});
+      }
+      box(336,120,46,180,{background:"#7fb59a",borderRadius:"12px",boxShadow:"inset 6px 0 0 #6aa086"});
+      emo(30,500,"🪴",30); emo(370,500,"🪴",30); emo(370,90,"🪴",24);
+      box(5,120,6,90,{background:"#bfe3f2"}); box(5,300,6,90,{background:"#bfe3f2"});
+      for (const x of [90,310]){ box(x-20,600,40,30,{background:"#fff",borderRadius:"50%",boxShadow:"0 0 0 3px #c79a6b"}); emo(x,596,"⛱️",30); }
+      emo(200,640,"🐈",18);
+    },
+  },
 
-  // --- 현관 ---
-  box(328,452,36,18,{background:"#c98f68",borderRadius:"4px"}); // 매트
-  box(372,360,14,64,{background:"#a07650",borderRadius:"3px"}); emo(379,376,"👞",11); emo(379,396,"👟",11); emo(379,414,"🥾",11);
-  emo(318,360,"☂️",16);
+  /* ===== 공원 ===== */
+  park: {
+    name:"공원", emoji:"🌳",
+    rooms: [
+      {name:"연못", x:20, y:440, w:150, h:110, lx:40, ly:420},
+      {name:"공원", x:0, y:0, w:400, h:650, lx:8, ly:8},
+    ],
+    walls: [], doors: [],
+    obstacles: [ [158,283,84,84], [26,446,138,98], [20,40,20,16], [370,40,20,16], [360,280,20,16], [20,250,20,16], [372,520,16,14] ],
+    water: [],
+    spots: [
+      {x:100,y:262,k:"sit",n:"벤치"}, {x:130,y:262,k:"sit",n:"벤치"}, {x:270,y:262,k:"sit",n:"벤치"}, {x:300,y:262,k:"sit",n:"벤치"},
+      {x:100,y:402,k:"sit",n:"벤치"}, {x:300,y:402,k:"sit",n:"벤치"},
+      {x:265,y:478,k:"both",n:"피크닉 돗자리"}, {x:310,y:478,k:"both",n:"피크닉 돗자리"}, {x:355,y:478,k:"both",n:"피크닉 돗자리"},
+      {x:200,y:378,k:"sit",n:"분수대"},
+    ],
+    spawns: [[200,625],[170,620],[230,620],[200,140],[200,470]],
+    draw(){
+      box(0,0,400,650,{background:"#a6d98a radial-gradient(circle at 30% 40%,#94cd75 2px,transparent 2.5px) 0 0/14px 14px"});
+      box(172,0,56,650,{background:"#e9dfc9",boxShadow:"inset 3px 0 0 #d8ccb0, inset -3px 0 0 #d8ccb0"});
+      box(0,300,400,50,{background:"#e9dfc9",boxShadow:"inset 0 3px 0 #d8ccb0, inset 0 -3px 0 #d8ccb0"});
+      box(150,275,100,100,{background:"#cfd8dc",borderRadius:"50%",boxShadow:"0 4px 0 #a9b4b9"});
+      box(162,287,76,76,{background:"radial-gradient(circle,#bdeaff,#5cbde6)",borderRadius:"50%"}); emo(200,318,"⛲",40);
+      box(20,440,150,110,{background:"radial-gradient(ellipse at 40% 40%,#9fd8f0,#4aa6d4)",borderRadius:"50%",boxShadow:"inset 0 0 0 5px #c9b89a"});
+      emo(70,480,"🦆",22); emo(110,505,"🦆",18); emo(130,470,"🪷",16);
+      bench(85,250,60); bench(255,250,60); bench(85,390,40); bench(285,390,40);
+      box(240,460,140,40,{background:"repeating-linear-gradient(90deg,#ffb3b3 0 12px,#fff 12px 24px)",borderRadius:"6px"}); emo(375,450,"🧺",22);
+      for (const [x,y,s] of [[30,40,44],[380,40,44],[370,280,40],[30,250,40],[380,520,40],[100,620,36],[330,620,36],[110,130,36],[300,130,36]]) emo(x,y,"🌳",s);
+      flowers([[60,180],[80,190],[320,190],[340,180],[260,560],[280,570],[120,580]]);
+      emo(330,370,"🚲",26); emo(70,330,"🪁",24); emo(240,580,"🐕",22); emo(150,200,"🐿️",18);
+    },
+  },
+};
+const PLACE_ORDER = ["home","pool","beach","playground","camping","amusement","cafe","park"];
+let S = SCENES.home;   // 지금 내가 있는 장소
 
-  for (const w of WALLS) box(w[0],w[1],w[2],w[3],{},"wall");
-  for (const d of DOORS) box(d[0],d[1],d[2],d[3],{},"door");
-  for (const r of ROOMS) el("div","rlabel",{left:px(r.lx),top:px(r.ly)}, r.name);
+function roomAt(x, y, scene = S){
+  for (const r of scene.rooms) if (x>=r.x && x<r.x+r.w && y>=r.y && y<r.y+r.h) return r;
+  return scene.rooms[scene.rooms.length-1];
+}
+const inWater = (x, y, scene = S) => scene.water.some(w => x>=w.x && x<w.x+w.w && y>=w.y && y<w.y+w.h);
+
+function drawScene(){
+  sceneLayer.innerHTML = "";
+  world.classList.toggle("night", !!S.night);
+  for (const r of S.rooms) if (r.floor) box(r.x, r.y, r.w, r.h, {}, "floor " + r.floor);
+  S.draw();
+  for (const w of S.walls) box(w[0],w[1],w[2],w[3],{},"wall");
+  for (const d of S.doors) box(d[0],d[1],d[2],d[3],{},"door");
+  for (const r of S.rooms) if (r.lx != null) el("div","rlabel",{left:px(r.lx),top:px(r.ly)}, r.name);
 }
 
 /* ---------- 길찾기 ---------- */
@@ -508,9 +785,11 @@ function blockRect(x,y,w,h,pad){
   }
 }
 function buildGrid(){
-  for (const w of WALLS) blockRect(w[0],w[1],w[2],w[3],5);
-  for (const o of OBSTACLES) blockRect(o[0],o[1],o[2],o[3],3);
-  blockRect(-20,480,28,200,0); blockRect(392,480,30,200,0); blockRect(0,640,400,30,0);
+  blocked.fill(0);
+  for (const w of S.walls) blockRect(w[0],w[1],w[2],w[3],5);
+  for (const o of S.obstacles) blockRect(o[0],o[1],o[2],o[3],3);
+  // 지도 가장자리
+  blockRect(-40,-40,480,46,0); blockRect(-40,642,480,40,0); blockRect(-40,-40,48,740,0); blockRect(392,-40,48,740,0);
 }
 const isFree = (i,j) => i>=0 && j>=0 && i<GW && j<GH && !blocked[j*GW+i];
 function nearestFree(i,j){
@@ -559,7 +838,7 @@ function findPath(sx,sy,tx,ty){
 }
 
 /* ---------- 아바타 화면 객체 ---------- */
-const avLayer = world; // 같은 레이어에 y순서(zIndex)로 정렬
+const avLayer = world; // 장소 그림 위에, y순서(zIndex)로 정렬
 class Avatar{
   constructor(type, name, isMe, opt){
     const s = AVATARS[type].scale;
@@ -577,6 +856,7 @@ class Avatar{
     this.state = {};
   }
   setName(n){ this.tag.textContent = n; }
+  setSwim(on){ if (this._swim !== on){ this._swim = on; this.root.classList.toggle("swim", on); } }
   paintTag(type, opt){
     const c = safeColor(opt.color, type);
     this.root.style.setProperty("--ring", c);
@@ -804,23 +1084,29 @@ if (store.get("fh_in") === "1" && chosen && $("nick").value.trim()){
 function savedPos(){
   try{
     const p = JSON.parse(store.get("fh_pos") || "null");
-    if (p && typeof p.x === "number" && typeof p.y === "number" && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H && pointFree(p.x, p.y)) return p;
+    if (p && typeof p.x === "number" && typeof p.y === "number" && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H) return p;
   }catch(e){}
   return null;
 }
-function startGame(name, type, resume){
-  $("join").hidden = true; $("game").hidden = false;
-  drawWorld(); buildGrid(); fit();
-  // 들어오는 자리를 정원 여기저기로 나눠서 서로 겹치지 않게 해요
-  const SPAWNS = [[310,505],[230,505],[120,505],[60,545],[300,590],[150,570],[110,630],[220,560],[320,630],[45,630]];
-  const [bx, by] = SPAWNS[Math.floor(Math.random()*SPAWNS.length)];
+function spawnPoint(){
+  const [bx, by] = S.spawns[Math.floor(Math.random()*S.spawns.length)];
   let sx = bx + (Math.random()*16-8), sy = by + (Math.random()*10-5);
   if (!pointFree(sx, sy)){ sx = bx; sy = by; }
+  return [sx, sy];
+}
+function startGame(name, type, resume){
+  $("join").hidden = true; $("game").hidden = false;
+  let sp = resume ? savedPos() : null;
+  const place = (sp && SCENES[sp.place]) ? sp.place : "home";
+  S = SCENES[place];
+  drawScene(); buildGrid(); fit();
+  // 들어오는 자리를 여기저기로 나눠서 서로 겹치지 않게 해요
+  let [sx, sy] = spawnPoint();
   let act = "idle", dir = 1;
-  const sp = resume ? savedPos() : null;
+  if (sp && !pointFree(sp.x, sp.y) && !inWater(sp.x, sp.y)) sp = null;
   if (sp){ sx = sp.x; sy = sp.y; dir = sp.dir === -1 ? -1 : 1; if (sp.act === "sit" || sp.act === "lie") act = sp.act; }
   const look = lookOf(type);
-  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, x:sx, y:sy, dir, act, path:[], moving:false, room:"garden" };
+  me = { uid: net.uid, name, avatar:type, color:look.color, acc:look.acc, place, x:sx, y:sy, dir, act, path:[], moving:false, room:"" };
   setActBtn(act);
   myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y);
   net.join(snapshot()).catch(e => { console.error(e); toast("연결에 문제가 있어요. 설정을 확인해 주세요"); });
@@ -831,11 +1117,11 @@ function startGame(name, type, resume){
   startedAt = performance.now();
   requestAnimationFrame(loop);
   setInterval(()=>net.update({ act: me.act }), 30000); // 접속 유지 신호
-  toast(sp ? `${name}님, 다시 왔어요!` : `${name}님, 어서 오세요! 화면을 눌러 이동해요`);
+  toast(sp ? `${name}님, 다시 왔어요!` : `${name}님, 어서 오세요! 위쪽 장소 이름을 누르면 외출할 수 있어요`);
 }
 
 function snapshot(){
-  return { away:false, name:me.name, avatar:me.avatar, color:me.color, acc:me.acc, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act, walk:me.moving };
+  return { away:false, place:me.place, name:me.name, avatar:me.avatar, color:me.color, acc:me.acc, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act, walk:me.moving };
 }
 
 /* ---------- 접속 알림 (진동 · 띵동 소리 · 휴대폰 알림) ---------- */
@@ -926,6 +1212,10 @@ function onChange(uid, d){
   if (!p) return onAdd(uid, d);
   // 오래 자리를 비웠던(화면에서 숨겨졌던) 가족이 돌아오면 들어온 것처럼 알려요
   if (isGone(p.data) && !isAway(d)){ toast(`${d.name || "가족"}님이 들어왔어요`); joinAlert(uid, d.name || "가족"); }
+  if (placeOf(p.data) !== placeOf(d) && !isAway(d)){
+    if (placeOf(d) === me.place) toast(`${d.name || "가족"}님이 ${S.name}에 왔어요`);
+    else if (placeOf(p.data) === me.place) toast(`${d.name || "가족"}님이 ${SCENES[placeOf(d)].emoji} ${ro(SCENES[placeOf(d)].name)} 갔어요`);
+  }
   if (p.data.name !== d.name) p.av.setName(d.name);
   if (AVATARS[d.avatar]) p.av.setLook(d.avatar, d);
   p.data = d;
@@ -977,7 +1267,7 @@ document.querySelectorAll("#actions [data-act]").forEach(b => b.onclick = () => 
   if (me.moving){ me.path = []; me.moving = false; updateTalkBtn(); }
   if (act === "sit" || act === "lie"){
     let best = null, bd = 56;
-    for (const s of SPOTS){ if (s.k!=="both" && s.k!==act) continue; const d = Math.hypot(s.x-me.x, s.y-me.y); if (d < bd){ bd = d; best = s; } }
+    for (const s of S.spots){ if (s.k!=="both" && s.k!==act) continue; const d = Math.hypot(s.x-me.x, s.y-me.y); if (d < bd){ bd = d; best = s; } }
     if (best){ me.x = best.x; me.y = best.y; }
     toast(best ? `${best.n}에 ${act==="sit"?"앉았어요":"누웠어요"}` : (act==="sit" ? "바닥에 앉았어요" : "바닥에 누웠어요"));
   }
@@ -1076,7 +1366,42 @@ $("btnExit").onclick = async () => {
   try { await net.leave(); } catch(e) { console.warn(e); }
   location.reload();
 };
-function closePanels(){ $("logPanel").hidden = true; $("peoplePanel").hidden = true; }
+function closePanels(){ $("logPanel").hidden = true; $("peoplePanel").hidden = true; $("placePanel").hidden = true; }
+
+/* ---------- 장소 이동 ---------- */
+// 받침에 따라 '로/으로'
+const ro = w => { const c = w.charCodeAt(w.length-1) - 0xAC00; if (c < 0 || c > 11171) return w + "(으)로"; const t = c % 28; return w + (t === 0 || t === 8 ? "로" : "으로"); };
+const placeOf = d => (d && SCENES[d.place]) ? d.place : "home";
+function renderPlaces(){
+  const list = $("placeList"); list.textContent = "";
+  for (const id of PLACE_ORDER){
+    const sc = SCENES[id];
+    const who = Object.values(players).filter(p => !isGone(p.data) && placeOf(p.data) === id).map(p => p.data.name || "가족");
+    if (me.place === id) who.unshift("나");
+    const b = document.createElement("button");
+    b.className = "place" + (me.place === id ? " here" : "");
+    b.innerHTML = `<span class="pe"></span><b></b><small></small>`;
+    b.querySelector(".pe").textContent = sc.emoji;
+    b.querySelector("b").textContent = sc.name;
+    b.querySelector("small").textContent = who.length ? "👥 " + who.join(", ") : "";
+    b.onclick = () => goPlace(id);
+    list.appendChild(b);
+  }
+}
+$("roomName").onclick = () => { const open = $("placePanel").hidden; closePanels(); closeTalk(); if (open){ renderPlaces(); $("placePanel").hidden = false; } };
+function goPlace(id){
+  closePanels();
+  if (!SCENES[id] || id === me.place) return;
+  S = SCENES[id]; me.place = id;
+  me.path = []; me.moving = false; me.act = "idle"; setActBtn("idle"); updateTalkBtn();
+  drawScene(); buildGrid();
+  [me.x, me.y] = spawnPoint();
+  myAv.setPos(me.x, me.y);
+  for (const uid in players){ const p = players[uid]; p.dx = p.data.x; p.dy = p.data.y; }
+  me.room = ""; updateRoom(); sendNow(); updatePeople();
+  const here = Object.values(players).filter(p => !isGone(p.data) && placeOf(p.data) === id).map(p => p.data.name);
+  toast(`${S.emoji} ${S.name}에 왔어요!` + (here.length ? ` (${here.join(", ")} 있어요)` : ""));
+}
 $("btnLog").onclick = () => {
   const open = $("logPanel").hidden; closePanels(); closeTalk();
   $("logPanel").hidden = !open;
@@ -1087,7 +1412,7 @@ document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dat
 
 function updatePeople(){
   if (!me) return;
-  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y}, ...Object.values(players).filter(p=>!isGone(p.data)).map(p=>({name:p.data.name, avatar:p.data.avatar, x:p.dx, y:p.dy, away:isAway(p.data)}))];
+  const all = [{name:me.name+" (나)", avatar:me.avatar, x:me.x, y:me.y, place:me.place}, ...Object.values(players).filter(p=>!isGone(p.data)).map(p=>({name:p.data.name, avatar:p.data.avatar, x:p.data.x, y:p.data.y, place:placeOf(p.data), away:isAway(p.data)}))];
   $("peopleCount").textContent = all.length;
   if ($("peoplePanel").hidden) return;
   const list = $("peopleList"); list.textContent = "";
@@ -1096,15 +1421,16 @@ function updatePeople(){
     row.innerHTML = `<span class="who"></span><b></b><span class="where"></span>`;
     row.querySelector(".who").textContent = (AVATARS[p.avatar]||AVATARS.dad).emoji;
     row.querySelector("b").textContent = p.name || "가족";
-    row.querySelector(".where").textContent = "📍 " + roomAt(p.x, p.y).name + (p.away ? " · 💤 자리 비움" : "");
+    const sc = SCENES[p.place] || SCENES.home, rn = roomAt(p.x, p.y, sc).name;
+    row.querySelector(".where").textContent = `${sc.emoji} ${rn === sc.name ? sc.name : sc.name + " · " + rn}` + (p.away ? " · 💤" : "");
     list.appendChild(row);
   }
 }
 function updateRoom(){
-  const r = roomAt(me.x, me.y);
-  if (r.id !== me.room || !$("roomName").dataset.set){
-    me.room = r.id; $("roomName").dataset.set = "1";
-    $("roomName").textContent = "📍 " + r.name;
+  const r = roomAt(me.x, me.y), key = me.place + ":" + r.name;
+  if (key !== me.room){
+    me.room = key;
+    $("roomName").textContent = `${S.emoji} ${r.name} ▾`;
   }
 }
 
@@ -1112,7 +1438,7 @@ function updateRoom(){
 let lastSent = 0;
 function sendNow(){
   lastSent = performance.now(); net.update(snapshot());
-  store.set("fh_pos", JSON.stringify({ x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act }));
+  store.set("fh_pos", JSON.stringify({ place:me.place, x:Math.round(me.x), y:Math.round(me.y), dir:me.dir, act:me.act }));
 }
 function sendThrottled(){ if (performance.now() - lastSent > 180) sendNow(); }
 
@@ -1133,6 +1459,7 @@ function loop(t){
   }
   myAv.setPos(me.x, me.y);
   myAv.setState(me.moving, me.act, me.dir);
+  myAv.setSwim(inWater(me.x, me.y));
   // 다른 가족: 받은 위치로 부드럽게 따라가기
   for (const uid in players){
     const p = players[uid], d = p.data;
@@ -1146,13 +1473,17 @@ function loop(t){
       }
     }
     walking = walking || (d.walk && dist > 0.5);
+    const vis = placeOf(d) === me.place && !isGone(d);
+    if (p._vis !== vis){ p._vis = vis; p.av.root.hidden = !vis; if (vis){ p.dx = d.x; p.dy = d.y; } }
+    if (!vis) continue;
     p.av.setPos(p.dx, p.dy);
     p.av.setState(walking, d.act || "idle", d.dir || 1);
+    p.av.setSwim(inWater(p.dx, p.dy));
   }
   if ((peopleTick += dt) > 1){
     peopleTick = 0;
     // 한동안 소식이 없는 가족(휴대폰 화면 꺼짐 등)은 흐리게 + 💤 로 보여 줘요
-    for (const uid in players){ const p = players[uid]; p.av.root.classList.toggle("away", isAway(p.data)); p.av.root.hidden = isGone(p.data); }
+    for (const uid in players){ const p = players[uid]; p.av.root.classList.toggle("away", isAway(p.data)); }
     if (!$("peoplePanel").hidden) updatePeople();
   }
   requestAnimationFrame(loop);
