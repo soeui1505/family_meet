@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f6efe4">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>우리 가족 모임</title>
+<title>함께해요</title>
 <style>
   :root{
     --bg:#f6efe4; --ink:#3b3029; --muted:#8a7b6e; --accent:#e0795b; --accent2:#4f7fd6;
@@ -43,6 +43,12 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px}
   .chip{padding:6px 10px;border-radius:16px;border:2px solid var(--line);background:#fff;font-size:14px;font-weight:600}
   .chip.on{border-color:var(--accent);background:#fff1ea;color:var(--accent)}
+  #pick{position:fixed;inset:0;display:flex;padding:calc(12px + var(--safe-t)) 16px calc(12px + var(--safe-b));overflow-y:auto}
+  #pick .sub{font-size:15px;color:var(--ink);background:#fff3d6;border-radius:12px;padding:8px 10px;line-height:1.5}
+  #pick .sub b{color:var(--accent)}
+  #pick .place.has{border-color:#7cc56a;background:#f1fbe9}
+  #pick .place small{color:#4b8a3c;font-weight:700;text-align:center;line-height:1.35}
+  .linkbtn{display:block;margin:14px auto 0;color:var(--muted);font-size:14px;font-weight:600;padding:6px 10px}
   #enter{margin-top:16px;width:100%;padding:14px;border-radius:16px;background:var(--accent);color:#fff;font-size:18px;font-weight:700}
   #enter:disabled{opacity:.5}
   .notice{margin-top:10px;font-size:12.5px;line-height:1.5;color:#8a5a2b;background:#fff3d6;border-radius:12px;padding:10px 12px}
@@ -239,7 +245,7 @@
 <!-- ===================== 입장 화면 ===================== -->
 <div id="join">
   <div class="card">
-    <h1>🏡 우리 가족 모임</h1>
+    <h1>🏡 함께해요</h1>
     <p class="sub">이름과 캐릭터를 고르고 들어오세요</p>
     <div class="field-label">닉네임</div>
     <input id="nick" maxlength="8" placeholder="예) 아빠, 엄마, 준이" autocomplete="off">
@@ -253,6 +259,16 @@
     <div class="chips" id="pets"></div>
     <button id="enter" disabled>입장하기</button>
     <div id="joinNotice" class="notice" hidden></div>
+  </div>
+</div>
+
+<!-- ===================== 장소 고르기 ===================== -->
+<div id="pick" hidden>
+  <div class="card">
+    <h1>🗺️ 어디로 갈까요?</h1>
+    <p class="sub" id="pickWho">접속 중인 가족을 확인하고 있어요…</p>
+    <div class="places" id="pickList"></div>
+    <button id="pickBack" class="linkbtn">◀ 캐릭터 다시 고르기</button>
   </div>
 </div>
 
@@ -1055,6 +1071,7 @@ function makeDemoNet(){
     const msg = { uid, name:current.name, avatar:current.avatar, sys:ev, text:`${current.name}님이 ${ev==="join"?"들어왔어요":"나갔어요"}`, ts:Date.now() };
     post({t:"chat", key, msg}); H_.chat && H_.chat(key, msg); };
   addEventListener("pagehide", ()=>{ sys("leave"); post({t:"bye", uid}); });
+  setTimeout(() => post({t:"hello", uid}), 0);   // 다른 탭에 '누구 있어요?' 물어보기
   return {
     mode:"demo", uid, now: () => Date.now(),
     join(state){ current = {...state}; post({t:"hello", uid}); post({t:"state", uid, data:{...current, ts:Date.now()}}); sys("join"); return Promise.resolve(); },
@@ -1135,7 +1152,7 @@ async function enterHome(resume){
   if (!resume) store.set("fh_pos", "");          // 새로 입장하면 정원에서 시작
   $("enter").disabled = true; $("enter").textContent = "들어가는 중…";
   try{
-    net = FIREBASE_CONFIG ? await makeFirebaseNet() : makeDemoNet();
+    if (!net) net = FIREBASE_CONFIG ? await makeFirebaseNet() : makeDemoNet();
   }catch(e){
     console.error(e);
     store.set("fh_in", "");
@@ -1145,9 +1162,46 @@ async function enterHome(resume){
     $("enter").disabled = false; $("enter").textContent = "다시 시도";
     return;
   }
-  store.set("fh_in", "1");                       // 새로고침하면 바로 다시 들어오도록 기억
-  startGame(name, chosen, resume);
+  listenPlayers();
+  if (resume){ store.set("fh_in", "1"); startGame(name, chosen, true); return; }
+  showPicker();                                  // 처음 입장하면 장소부터 골라요
 }
+
+/* ---------- 장소 고르기 화면 ---------- */
+function listenPlayers(){ if (listenPlayers.done) return; listenPlayers.done = true; net.onPlayers(onAdd, onChange, onRemove); }
+function showPicker(){
+  $("join").hidden = true; $("pick").hidden = false;
+  $("enter").disabled = false; $("enter").textContent = "입장하기";
+  renderPicker();
+}
+function renderPicker(){
+  if ($("pick").hidden) return;
+  const online = Object.values(players).filter(p => !isGone(p.data));
+  const who = $("pickWho"); who.textContent = "";
+  if (!online.length){ who.textContent = "지금 접속 중인 가족이 없어요. 먼저 들어가서 기다려 볼까요?"; }
+  else {
+    who.append("지금 접속 중 ");
+    const b = document.createElement("b"); b.textContent = online.length + "명"; who.append(b);
+    who.append(" · " + online.map(p => (AVATARS[p.data.avatar]||AVATARS.dad).emoji + " " + (p.data.name || "가족") + (isAway(p.data) ? "💤" : "")).join(", "));
+  }
+  const list = $("pickList"); list.textContent = "";
+  for (const id of PLACE_ORDER){
+    const sc = SCENES[id];
+    const here = online.filter(p => placeOf(p.data) === id).map(p => p.data.name || "가족");
+    const btn = document.createElement("button");
+    btn.className = "place" + (here.length ? " has" : "");
+    btn.innerHTML = `<span class="pe"></span><b></b><small></small>`;
+    btn.querySelector(".pe").textContent = sc.emoji;
+    btn.querySelector("b").textContent = sc.name;
+    btn.querySelector("small").textContent = here.length ? `👥 ${here.length}명 · ${here.join(", ")}` : "";
+    btn.onclick = () => {
+      $("pick").hidden = true; store.set("fh_in", "1");
+      startGame($("nick").value.trim().slice(0,8), chosen, false, id);
+    };
+    list.appendChild(btn);
+  }
+}
+$("pickBack").onclick = () => { $("pick").hidden = true; $("join").hidden = false; };
 
 // 새로고침: 집 안에 있던 중이면 입장 화면을 건너뛰고 그 자리로 바로 들어가요
 if (store.get("fh_in") === "1" && chosen && $("nick").value.trim()){
@@ -1168,10 +1222,10 @@ function spawnPoint(){
   if (!pointFree(sx, sy)){ sx = bx; sy = by; }
   return [sx, sy];
 }
-function startGame(name, type, resume){
+function startGame(name, type, resume, startPlace){
   $("join").hidden = true; $("game").hidden = false;
   let sp = resume ? savedPos() : null;
-  const place = (sp && SCENES[sp.place]) ? sp.place : "home";
+  const place = (sp && SCENES[sp.place]) ? sp.place : (SCENES[startPlace] ? startPlace : "home");
   S = SCENES[place];
   drawScene(); buildGrid(); fit();
   // 들어오는 자리를 여기저기로 나눠서 서로 겹치지 않게 해요
@@ -1184,7 +1238,7 @@ function startGame(name, type, resume){
   setActBtn(act);
   myAv = new Avatar(type, name, true, look); myAv.setPos(me.x, me.y); myAv.setPet(me.pet, me.x, me.y);
   net.join(snapshot()).catch(e => { console.error(e); toast("연결에 문제가 있어요. 설정을 확인해 주세요"); });
-  net.onPlayers(onAdd, onChange, onRemove);
+  listenPlayers();
   joinTime = net.now();
   net.onChat(onChat);
   updateRoom(); updatePeople(); updateTalkBtn();
@@ -1242,7 +1296,7 @@ function joinAlert(uid, name){
   lastAlert[uid] = Date.now();
   try{ navigator.vibrate && navigator.vibrate([150, 80, 150]); }catch(e){}
   dingDong();
-  if (document.hidden) phoneNotify("🏡 우리 가족 모임", `${name}님이 집에 들어왔어요`, "join-" + uid);
+  if (document.hidden) phoneNotify("🏡 함께해요", `${name}님이 들어왔어요`, "join-" + uid);
 }
 $("btnBell").onclick = async () => {
   unlockAudio();
@@ -1272,33 +1326,35 @@ addEventListener("pagehide", e => { if (net && me && !e.persisted) net.closing()
 
 /* 다른 가족 */
 function onAdd(uid, d){
-  if (uid === me.uid || !d || !AVATARS[d.avatar]) return;
+  if (uid === net.uid || !d || !AVATARS[d.avatar]) return;
   if (players[uid]) return onChange(uid, d);
   const av = new Avatar(d.avatar, d.name || "가족", false, d);
   players[uid] = { av, data:d, dx:d.x, dy:d.y };
   av.setPos(d.x, d.y);
-  updatePeople();
-  if (!isAway(d)){ toast(`${d.name || "가족"}님이 들어왔어요`); joinAlert(uid, d.name || "가족"); }
+  av.root.hidden = true; p_hideUntilLoop(uid);
+  updatePeople(); renderPicker();
+  if (me && !isAway(d)){ toast(`${d.name || "가족"}님이 들어왔어요`); joinAlert(uid, d.name || "가족"); }
 }
+function p_hideUntilLoop(uid){ if (players[uid]) players[uid]._vis = false; if (players[uid] && players[uid].av.petEl) players[uid].av.petEl.hidden = true; }
 function onChange(uid, d){
-  if (uid === me.uid || !d) return;
+  if (uid === net.uid || !d) return;
   const p = players[uid];
   if (!p) return onAdd(uid, d);
   // 오래 자리를 비웠던(화면에서 숨겨졌던) 가족이 돌아오면 들어온 것처럼 알려요
-  if (isGone(p.data) && !isAway(d)){ toast(`${d.name || "가족"}님이 들어왔어요`); joinAlert(uid, d.name || "가족"); }
-  if (placeOf(p.data) !== placeOf(d) && !isAway(d)){
+  if (me && isGone(p.data) && !isAway(d)){ toast(`${d.name || "가족"}님이 들어왔어요`); joinAlert(uid, d.name || "가족"); }
+  if (me && placeOf(p.data) !== placeOf(d) && !isAway(d)){
     if (placeOf(d) === me.place) toast(`${d.name || "가족"}님이 ${S.name}에 왔어요`);
     else if (placeOf(p.data) === me.place) toast(`${d.name || "가족"}님이 ${SCENES[placeOf(d)].emoji} ${ro(SCENES[placeOf(d)].name)} 갔어요`);
   }
   if (p.data.name !== d.name) p.av.setName(d.name);
   if (AVATARS[d.avatar]) p.av.setLook(d.avatar, d);
   p.data = d;
-  updatePeople();
+  updatePeople(); renderPicker();
 }
 function onRemove(uid){
   const p = players[uid]; if (!p) return;
-  p.av.remove(); delete players[uid]; updatePeople();
-  toast(`${p.data.name || "가족"}님이 나갔어요`);
+  p.av.remove(); delete players[uid]; updatePeople(); renderPicker();
+  if (me) toast(`${p.data.name || "가족"}님이 나갔어요`);
 }
 
 /* ---------- 화면 맞추기 & 터치 ---------- */

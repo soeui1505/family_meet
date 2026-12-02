@@ -1,6 +1,6 @@
-# 🏡 우리 가족 집 (family_meet)
+# 🏡 함께해요 (family_meet)
 
-가족이 온라인에서 만나는 2D 집이에요. 👉 **https://soeui1505.github.io/family_meet/**
+가족이 온라인에서 함께 모이는 2D 공간이에요. 👉 **https://soeui1505.github.io/family_meet/**
 
 ## 무료로 올리는 방법
 
