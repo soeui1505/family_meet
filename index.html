@@ -1513,11 +1513,24 @@ $("btnTalk").onclick = () => {
   $("talkInput").focus();
 };
 function closeTalk(){ $("talkSheet").hidden = true; $("talkInput").blur(); }
+// PC 키보드: 엔터 → 말하기 창 열기 (걷는 중이면 멈추고 열어요), Esc → 닫기
+document.addEventListener("keydown", e => {
+  if (!me || $("game").hidden || !$("confirmBox").hidden || e.isComposing) return;
+  const typing = e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA");
+  if (e.key === "Escape"){ if (!$("talkSheet").hidden) closeTalk(); else closePanels(); return; }
+  if (e.key === "Enter" && !typing && $("talkSheet").hidden){
+    e.preventDefault();
+    if (me.moving){ me.path = []; me.moving = false; updateTalkBtn(); sendNow(); }
+    closePanels();
+    $("talkSheet").hidden = false;
+    $("talkInput").focus();
+  }
+});
 $("talkClose").onclick = closeTalk;
 $("talkForm").onsubmit = e => {
   e.preventDefault();
   const text = $("talkInput").value.trim().slice(0,100);
-  if (!text) return;
+  if (!text){ closeTalk(); return; }                 // 빈 칸에서 엔터 → 입력창 닫기
   $("talkInput").value = "";
   net.sendChat({ uid:me.uid, name:me.name, avatar:me.avatar, text }).catch(err => { console.error(err); toast("메시지를 보내지 못했어요"); });
 };
