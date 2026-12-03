@@ -17,8 +17,9 @@
           }
         },
         "chat": {
+          ".indexOn": ["ts"],
           "$msg": {
-            ".write": "auth != null && !data.exists()",
+            ".write": "auth != null && (!data.exists() || (!newData.exists() && data.child('ts').val() < now - 604800000))",
             ".validate": "newData.hasChildren(['uid', 'name', 'text', 'ts']) && newData.child('uid').val() === auth.uid",
             "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
             "name": { ".validate": "newData.isString() && newData.val().length <= 12" },

@@ -1096,6 +1096,17 @@ async function makeFirebaseNet(){
     },
     sendChat(msg){ return F.push(F.ref(db, `${root}/chat`), {...msg, ts:F.serverTimestamp()}); },
     onChat(cb){ F.onChildAdded(F.query(F.ref(db, `${root}/chat`), F.limitToLast(60)), s => cb(s.key, s.val())); },
+    // 7일이 지난 대화는 지워요 (접속한 사람의 기기가 대신 정리해요)
+    async cleanupOld(){
+      try{
+        const cutoff = Date.now() + offset - 7*24*60*60*1000 - 60000;   // 1분 여유
+        const snap = await F.get(F.query(chatRef, F.orderByChild("ts"), F.endAt(cutoff), F.limitToFirst(300)));
+        const del = {};
+        snap.forEach(c => { const v = c.val(); if (v && typeof v.ts === "number" && v.ts < cutoff) del[c.key] = null; });
+        if (Object.keys(del).length) await F.update(chatRef, del);
+        return Object.keys(del).length;
+      }catch(e){ console.warn("대화 정리 실패", e); return 0; }
+    },
   };
 }
 
@@ -1130,6 +1141,7 @@ function makeDemoNet(){
     join(state){ current = {...state}; post({t:"hello", uid}); post({t:"state", uid, data:{...current, ts:Date.now()}}); sys("join"); return Promise.resolve(); },
     update(patch){ if (!current) return; Object.assign(current, patch); post({t:"state", uid, data:{...current, ts:Date.now()}}); },
     leave(){ sys("leave"); current = null; post({t:"bye", uid}); return Promise.resolve(); },
+    cleanupOld(){ return Promise.resolve(0); },
     closing(){}, setAway(on){ if (!current) return; current.away = !!on; post({t:"state", uid, data:{...current, ts:Date.now()}}); },
     onPlayers(add, change, remove){ H_.add=add; H_.change=change; H_.remove=remove; },
     sendChat(msg){ const key = Date.now()+"-"+uid; const full={...msg, ts:Date.now()}; post({t:"chat", key, msg:full}); H_.chat && H_.chat(key, full); return Promise.resolve(); },
@@ -1324,6 +1336,8 @@ function startGame(name, type, resume, startPlace){
   net.onChat(onChat);
   updateRoom(); updatePeople(); updateTalkBtn();
   startedAt = performance.now();
+  setTimeout(() => net.cleanupOld(), 10000);
+  setInterval(() => net.cleanupOld(), 6*60*60*1000);
   requestAnimationFrame(loop);
   setInterval(()=>net.update({ act: me.act }), 30000); // 접속 유지 신호
   toast(sp ? `${name}님, 다시 왔어요!` : `${name}님, 어서 오세요! 위쪽 장소 이름을 누르면 외출할 수 있어요`);
