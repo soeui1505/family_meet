@@ -1524,7 +1524,7 @@ $("talkForm").onsubmit = e => {
 
 let joinTime = 0, unread = 0;
 let chatSince = 0;
-// 지도 위쪽에 "닉네임: 메시지"를 잠깐 보여 주고 8초 뒤에 사라져요 (최대 4줄)
+// 지도 위쪽에 "닉네임: 메시지"를 보여 주고 20초 뒤에 사라져요 (최대 4줄)
 function showFeed(m){
   const box = $("chatFeed");
   const row = document.createElement("div"); row.className = "feed";
@@ -1536,7 +1536,7 @@ function showFeed(m){
   row.append(nb, document.createTextNode(m.text));
   box.appendChild(row);
   while (box.children.length > 4) box.firstChild.remove();
-  setTimeout(() => { row.classList.add("out"); setTimeout(() => row.remove(), 700); }, 8000);
+  setTimeout(() => { row.classList.add("out"); setTimeout(() => row.remove(), 700); }, 20000);   // 20초 동안 보여요
 }
 function onChat(key, m){
   if (!m || typeof m.text !== "string") return;
